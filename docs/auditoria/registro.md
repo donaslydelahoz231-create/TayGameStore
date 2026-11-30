@@ -3928,3 +3928,38 @@ no de las pruebas. Ninguna aserción se quitó ni se relajó.
   verificación de arriba se hizo después sobre el commit publicado.
 - **NO VERIFICADO**: que el mensaje llegue al WhatsApp del dueño desde un celular real (lo envía el
   cliente con su WhatsApp; se prueba con un pedido ficticio de 127.000 cuando el dueño lo indique).
+
+## 2026-11-30 · Panel solo para el correo del dueño y arquitectura verificada: publicados
+
+- **Pedidos del dueño** (2026-11-29): «quiero que mi sitio tenga un dashboard admin con este correo
+  habilitado, no para lo demás» y la arquitectura senior (entender antes de codificar, SOLID,
+  patrones con criterio, capas separadas, pruebas, documentación y monitoreo). Demo previa del
+  panel en el artefacto «Panel admin solo para tu correo».
+- **Cambio 1** (`4accb13`, 10 archivos y CHANGELOG): un correo de `ADMIN_EMAILS` ya no abre ni
+  vincula cuentas de cliente (Google ni Facebook) y queda en la auditoría
+  (`customer.login_reserved`); entrar al panel con Google deja Google en la cuenta única del dueño
+  (`admin.google_moved_to_owner`); los avisos del acceso salen encima de la bienvenida; el panel
+  muestra 0 en vez de «NaN».
+- **Cambio 2** (`937535b`, 37 archivos y CHANGELOG): vocabulario del negocio en
+  `domain/vocabulary.ts`, error de aplicación en `domain/errors.ts`, llavero en `lib/crypto.ts`,
+  interfaz `AppLogger` para los servicios (reexportaciones, sin cambios de comportamiento); prueba
+  de capas `tests/unit/arquitectura.test.ts` con deuda D1–D3 que solo puede disminuir;
+  `docs/ARQUITECTURA.md` v5 y 6 ADR en `docs/adr/`.
+- **Antes de publicar** (árbol con los dos cambios): los 47 blobs eran idénticos a los aprobados y
+  no había otros archivos; formato, ESLint y TypeScript sin errores; unitarias 447/447; integración
+  338/338; build; `npm audit` 0; escáner 0; e2e Chromium 183/183.
+- **Publicación** (el dueño, 2026-11-30: «autorizo publicar el panel solo para mi correo» y
+  «autorizo publicar la arquitectura»): `0593505..937535b` sin forzar, firmado TayGameStore.
+  Render `dep-dc6sv3e7bikc73fu15og` `live` a las 19:34 UTC; 0 avisos y 0 errores en los registros
+  desde el despliegue. `golive:check`: «LISTO para vender» (el panel sigue sin dirección pública:
+  `/admin.html` → 404); burbujas en 360 y 1280 px correctas; `/`, `/api/health`, `/api/ready` y
+  `/privacidad.html` responden 200; la tienda en vivo sirve el build nuevo.
+- **GitHub** (`937535b`): CI completa en verde (calidad, integración, e2e en Chromium, Firefox y
+  WebKit, gitleaks), CodeQL, chequeo de producción y Pages en verde.
+- **Efecto observado**: de 19:43 a 19:46 UTC hubo 4 intentos de entrar a la tienda con Google con
+  el correo del panel, rechazados con «cuenta reservada» (lo que hace el cambio 1). El dueño pidió
+  después que su Gmail vuelva a entrar en la tienda; se atiende como cambio aparte.
+- **Pendiente del dueño**: revisar en Render que `ADMIN_EMAILS` tenga solo el correo de la tienda
+  (no se puede leer por API) y entrar al panel para activar Google Authenticator o la huella.
+- **NO VERIFICADO**: el aviso «cuenta reservada» y el paso de Google a la cuenta del dueño en
+  producción (exigen entrar con la cuenta de Google del dueño; probados en integración y e2e).
