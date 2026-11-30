@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { DbOrTx, Tx } from '../db/client.js';
 import { inventoryCodes, orderItems, orders, products } from '../db/schema.js';
 import { decrypt, encrypt, keyedHash } from '../lib/crypto.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError } from '../domain/errors.js';
 import { audit, notFound, type Actor, type ServiceDeps } from './context.js';
 
 /**

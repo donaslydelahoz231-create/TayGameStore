@@ -1,8 +1,8 @@
-import type { FastifyBaseLogger } from 'fastify';
+import type { AppLogger } from '../lib/logger.js';
 import type { AppConfig } from '../config/env.js';
 import type { Db, DbOrTx } from '../db/client.js';
 import { auditEvents } from '../db/schema.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError } from '../domain/errors.js';
 import type { Mailer } from '../integrations/notify/email.js';
 import type { OrderEventSink } from '../integrations/notify/events.js';
 import type { OwnerWhatsApp } from '../integrations/notify/whatsapp-owner.js';
@@ -16,7 +16,7 @@ export interface ServiceDeps {
   config: AppConfig;
   now: () => Date;
   gateway: PaymentGateway | undefined;
-  log: FastifyBaseLogger;
+  log: AppLogger;
   /**
    * Correo saliente (SMTP). Opcional: sin él no se envían correos y de un pedido pagado solo
    * avisa el panel abierto.

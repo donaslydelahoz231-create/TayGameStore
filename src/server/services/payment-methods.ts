@@ -1,5 +1,5 @@
 import type { PaymentMethod } from '../db/schema.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError } from '../domain/errors.js';
 import type { ServiceDeps } from './context.js';
 import { NEQUI_PUSH_UNAVAILABLE_REASON } from '../integrations/payments/nequi-push.js';
 

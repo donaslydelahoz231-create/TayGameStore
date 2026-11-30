@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Tx } from '../db/client.js';
 import { playerLookups } from '../db/schema.js';
 import type { PlayerLookupResult, PlayerVerifier } from '../integrations/player/verifier.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError } from '../domain/errors.js';
 import type { ServiceDeps } from './context.js';
 
 /** Vigencia de una consulta de jugador antes de usarla en el checkout. */

@@ -1,4 +1,4 @@
-import type { PaymentStatus } from '../../db/schema.js';
+import type { PaymentStatus, PayMeans } from '../../domain/vocabulary.js';
 
 /**
  * Puerto de pagos. El dominio solo conoce esta interfaz; la única implementación real es
@@ -12,13 +12,7 @@ export interface CheckoutItem {
   unitPriceCop: number;
 }
 
-/**
- * Medio que el cliente eligió en la tienda; Mercado Pago abre directo ese formulario. `nequi`
- * solo queda para los intentos antiguos guardados en la base: Nequi ya no se cobra por Mercado
- * Pago, es un método de pago propio e independiente (services/nequi-manual.ts).
- */
-export const PAY_MEANS = ['tarjeta', 'nequi', 'pse', 'efecty', 'saldo'] as const;
-export type PayMeans = (typeof PAY_MEANS)[number];
+export { PAY_MEANS, type PayMeans } from '../../domain/vocabulary.js';
 /** Medios que sí se cobran en Mercado Pago (los que acepta un intento nuevo). */
 export const MP_PAY_MEANS = ['tarjeta', 'pse', 'efecty', 'saldo'] as const;
 export type MpPayMeans = (typeof MP_PAY_MEANS)[number];

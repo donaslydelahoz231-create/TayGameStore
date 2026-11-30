@@ -1,9 +1,10 @@
 import type { PromoSchedule } from '../domain/pricing.js';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import { FREE_FIRE_SERVERS, type FreeFireServer } from '../db/schema.js';
+import { FREE_FIRE_SERVERS, type FreeFireServer } from '../domain/vocabulary.js';
 import { nequiSettings, type NequiSettings } from './nequi.js';
 import { sheetsSettings } from './sheets.js';
+import type { Keyring } from '../lib/crypto.js';
 import { DEFAULT_GREEN_API_URL, greenApiOrigin } from '../integrations/notify/whatsapp-greenapi.js';
 
 /**
@@ -27,11 +28,7 @@ const trustProxySchema = z
     return z.NEVER;
   });
 
-/** Llavero versionado: "2:secretoNuevo,1:secretoAnterior". La primera entrada es la activa. */
-export interface Keyring {
-  activeVersion: number;
-  keys: ReadonlyMap<number, Buffer>;
-}
+export type { Keyring } from '../lib/crypto.js';
 
 /** Credencial sin espacios ni saltos de línea (en ningún lugar del valor). */
 const noSpaces = z

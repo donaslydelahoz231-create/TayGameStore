@@ -1,4 +1,4 @@
-import type { FulfillmentStatus, OrderStatus } from '../db/schema.js';
+import type { FulfillmentStatus, OrderStatus } from './vocabulary.js';
 
 /**
  * Transiciones permitidas. Cualquier otra es un error de programación o una carrera que la

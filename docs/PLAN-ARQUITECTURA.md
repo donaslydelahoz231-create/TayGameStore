@@ -1,5 +1,9 @@
 # TayGameStore — Plan de arquitectura
 
+> **Histórico.** La fuente viva de la arquitectura es [ARQUITECTURA.md](ARQUITECTURA.md) (v5,
+> 2026-11-29) con sus decisiones en [adr/](adr/README.md). Este plan v4 queda como historia del
+> diseño: varias secciones marcadas `DISEÑADO` ya están implementadas.
+
 - **Versión:** 4
 - **Fecha:** 2026-10-05
 - **Cambios en v4 (implementación):** el dominio diseñado en v3 está **implementado y probado**

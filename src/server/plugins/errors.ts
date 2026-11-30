@@ -2,20 +2,12 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 import type { ApiErrorBody, ErrorCode } from '../../shared/errors.js';
+import { AppError } from '../domain/errors.js';
 import { generateRequestId } from './logging.js';
 
-/** Error de aplicación con código estable. `message` se muestra al cliente: no debe contener datos internos. */
-export class AppError extends Error {
-  constructor(
-    readonly code: ErrorCode,
-    readonly statusCode: number,
-    message: string,
-    options?: { cause?: unknown },
-  ) {
-    super(message, options);
-    this.name = 'AppError';
-  }
-}
+// El error de aplicación vive en el dominio (los servicios no dependen de la capa HTTP); se
+// reexporta aquí para quien ya lo importaba desde el manejador de errores.
+export { AppError };
 
 const GENERIC_MESSAGES: Record<ErrorCode, string> = {
   BAD_REQUEST: 'La solicitud no es válida.',

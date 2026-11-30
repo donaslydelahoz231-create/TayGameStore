@@ -1,4 +1,4 @@
-import type { FulfillmentStatus, OrderStatus, PaymentStatus } from '../db/schema.js';
+import type { FulfillmentStatus, OrderStatus, PaymentStatus } from './vocabulary.js';
 
 /**
  * Estado del pago y estado de la recarga, separados, tal como los ven el cliente y el dueño.

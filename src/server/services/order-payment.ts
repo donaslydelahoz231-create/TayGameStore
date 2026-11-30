@@ -10,7 +10,7 @@ import {
   payments,
   type PaymentMethod,
 } from '../db/schema.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError } from '../domain/errors.js';
 import { audit, invalidState, type Actor, type ServiceDeps } from './context.js';
 import { deliverFromInventory } from './inventory.js';
 import {

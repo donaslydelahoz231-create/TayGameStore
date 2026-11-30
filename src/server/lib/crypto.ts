@@ -6,7 +6,12 @@ import {
   randomBytes,
   timingSafeEqual,
 } from 'node:crypto';
-import type { Keyring } from '../config/env.js';
+
+/** Llavero versionado: "2:secretoNuevo,1:secretoAnterior". La primera entrada es la activa. */
+export interface Keyring {
+  activeVersion: number;
+  keys: ReadonlyMap<number, Buffer>;
+}
 
 /** Token aleatorio de 256 bits en base64url (sesiones, accesos a órdenes, estados OAuth). */
 export function randomToken(bytes = 32): string {

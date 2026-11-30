@@ -1,7 +1,7 @@
 import { and, avg, count, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { orderItems, reviews, REVIEW_STATUSES, type ReviewStatus } from '../db/schema.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError } from '../domain/errors.js';
 import { audit, invalidState, notFound, type Actor, type ServiceDeps } from './context.js';
 import { loadOrderForAccess, type OrderAccess } from './orders.js';
 

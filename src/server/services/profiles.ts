@@ -3,7 +3,7 @@ import { and, eq, gt, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { customerProfiles, userIdentities, users, type CustomerProfileKind } from '../db/schema.js';
 import { SheetsError } from '../integrations/sheets/google-sheets.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError } from '../domain/errors.js';
 import type { ServiceDeps } from './context.js';
 import { sheetText } from './notifications.js';
 import { isUniqueViolation } from './orders.js';

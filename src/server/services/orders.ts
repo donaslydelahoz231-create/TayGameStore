@@ -25,7 +25,7 @@ import {
   sha256,
   verifyKeyedHash,
 } from '../lib/crypto.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError } from '../domain/errors.js';
 import { audit, invalidState, notFound, type Actor, type ServiceDeps } from './context.js';
 import { deliverSoon, enqueueLiveSync, enqueueOrderNotifications } from './notifications.js';
 import { deliveredPinCounts, deliveredPins, freeStock } from './inventory.js';

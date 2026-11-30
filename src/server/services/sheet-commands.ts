@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { fulfillments, orders, users, type FulfillmentStatus } from '../db/schema.js';
 import type { SheetCommand } from '../integrations/sheets/google-sheets.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError } from '../domain/errors.js';
 import { fulfillmentAction, type FulfillmentAction } from './admin.js';
 import type { Actor, ServiceDeps } from './context.js';
 import { confirmNequiTransfer, nequiReference } from './nequi-manual.js';

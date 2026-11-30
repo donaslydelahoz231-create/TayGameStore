@@ -2,7 +2,7 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { products } from '../db/schema.js';
 import { effectivePrice, weekendWindow } from '../domain/pricing.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError } from '../domain/errors.js';
 import { freeStock } from './inventory.js';
 import { providerSkus, withPromoFloor } from './topup-coverage.js';
 import { isUniqueViolation } from './orders.js';

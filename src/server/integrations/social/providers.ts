@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import type { SocialProvider } from '../../db/schema.js';
+import type { SocialProvider } from '../../domain/vocabulary.js';
 
 /**
  * Inicio de sesión de clientes con Facebook (OAuth 2.0, Authorization Code).

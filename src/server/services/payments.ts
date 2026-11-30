@@ -17,7 +17,7 @@ import {
   type MpPayMeans,
   type ProviderPayment,
 } from '../integrations/payments/gateway.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError } from '../domain/errors.js';
 import { audit, invalidState, type Actor, type ServiceDeps } from './context.js';
 import { kickTopups } from './topups.js';
 import { belongsToOrder, lockPaymentMethod, markOrderPaid } from './order-payment.js';

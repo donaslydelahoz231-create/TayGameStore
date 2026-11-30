@@ -4,7 +4,7 @@ import { and, count, desc, eq, gt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { auditEvents, users } from '../db/schema.js';
 import { safeEqual } from '../lib/crypto.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError } from '../domain/errors.js';
 import { isAllowlistedAdmin, toAuthUser, type AuthUser } from './auth.js';
 import { audit, type Actor, type ServiceDeps } from './context.js';
 import { ownerAccount } from './passkeys.js';

@@ -15,7 +15,7 @@ import {
 } from '../db/schema.js';
 import { orderStates } from '../domain/order-states.js';
 import { canTransitionFulfillment } from '../domain/state-machines.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError } from '../domain/errors.js';
 import { isUniqueViolation, loadOrderRelations, toPublicOrder, transitionOrder } from './orders.js';
 import { audit, invalidState, notFound, type Actor, type ServiceDeps } from './context.js';
 import { assignReceiptNumber } from './receipts.js';

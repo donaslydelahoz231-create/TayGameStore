@@ -1,6 +1,6 @@
 /**
  * Servidores (regiones) de Free Fire que el cliente puede elegir. Deben coincidir con
- * FREE_FIRE_SERVERS de src/server/db/schema.ts (lo comprueba tests/unit/servers.test.ts).
+ * FREE_FIRE_SERVERS de src/server/domain/vocabulary.ts (lo comprueba tests/unit/servers.test.ts).
  * La recarga se entrega en el servidor de la cuenta: el cliente lo declara y el operador
  * lo confirma antes de entregar; nadie lo adivina ni lo consulta con fuentes no autorizadas.
  */

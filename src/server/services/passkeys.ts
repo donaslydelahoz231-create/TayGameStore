@@ -12,7 +12,7 @@ import { isoBase64URL } from '@simplewebauthn/server/helpers';
 import { and, count, eq, gt, lt } from 'drizzle-orm';
 import { passkeys, users, webauthnChallenges } from '../db/schema.js';
 import { randomToken, safeEqual, sha256 } from '../lib/crypto.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError } from '../domain/errors.js';
 import { isAllowlistedAdmin, toAuthUser, type AuthUser } from './auth.js';
 import { isUniqueViolation } from './orders.js';
 import { audit, type Actor, type ServiceDeps } from './context.js';

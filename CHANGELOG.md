@@ -5,6 +5,23 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### Arquitectura verificada: capas con reglas que comprueba la CI, documento v5 y decisiones (2026-11-29)
+
+- **Pedido del dueño**: entender antes de codificar, aplicar SOLID y patrones con criterio, separar
+  responsabilidades y respaldarlo con pruebas, documentación y monitoreo.
+- **Inversión de dependencias**: el vocabulario del negocio (estados, servidores, métodos y medios
+  de pago, redes) pasa de `db/schema.ts` a `domain/vocabulary.ts`; el error de aplicación, de
+  `plugins/errors.ts` a `domain/errors.ts`; el llavero, a `lib/crypto.ts`; y los servicios usan la
+  interfaz `AppLogger` en vez del logger de Fastify. Los imports antiguos siguen funcionando
+  (reexportaciones). Sin cambios de comportamiento.
+- **Reglas de capas verificadas**: `tests/unit/arquitectura.test.ts` revisa todas las importaciones
+  en cada ejecución y en la CI; la deuda que queda (3 excepciones) solo puede disminuir.
+- **Documentación**: `docs/ARQUITECTURA.md` v5 (contexto, contenedores, capas, patrones, SOLID,
+  datos, API, frontend, escalabilidad, monitoreo y deuda con hoja de ruta) y 6 ADR en `docs/adr/`.
+  El plan v4 queda como histórico.
+- **Monitoreo**: medido que GitHub corrió en 24 h 3 de 144 «Mantener la tienda activa» y 4 de 48
+  «Vigilancia»; se propone un monitor externo de disponibilidad.
+
 ### El panel de administración es solo para el correo del dueño (2026-11-29)
 
 - **Pedido del dueño**: «quiero que mi sitio tenga un dashboard admin con este correo habilitado,
