@@ -105,8 +105,8 @@ flowchart TB
 
 **Verificado por** [`tests/unit/arquitectura.test.ts`](../tests/unit/arquitectura.test.ts): analiza
 todas las importaciones en cada ejecución de las pruebas y de la CI; además prohíbe Fastify,
-Drizzle, `pg` y Zod en el dominio, y Fastify en los servicios. Las excepciones que quedan (§11,
-D1–D3) están escritas en la prueba y solo pueden disminuir.
+Drizzle, `pg` y Zod en el dominio, y Fastify en los servicios. Las excepciones que quedan (§12, D3)
+están escritas en la prueba y solo pueden disminuir.
 
 **Decisión consciente:** no hay capa de repositorios. Los servicios consultan con Drizzle (SQL
 parametrizado y tipado) dentro de sus transacciones. Con un solo almacén y consultas propias de
@@ -132,13 +132,13 @@ caché distribuida. Hoy no resuelven un problema real (§9 dice cuándo sí).
 
 ## 6. SOLID en este código
 
-| Principio | Cómo se cumple | Dónde falta (deuda, §11) |
+| Principio | Cómo se cumple | Dónde falta (deuda, §12) |
 |---|---|---|
 | Responsabilidad única | Un servicio por área (pedidos, pagos, Nequi, inventario…) | `services/notifications.ts` (1.619 líneas: bandeja, correo, filas de 3 hojas, textos de WhatsApp) → D5 |
 | Abierto/cerrado | Proveedor nuevo = adaptador nuevo del mismo puerto | Canales de aviso con `switch` por tipo → D5 |
 | Sustitución de Liskov | Los dobles de prueba cumplen los mismos puertos que los reales | — |
 | Segregación de interfaces | Puertos pequeños (`Mailer.send`, `OwnerWhatsApp.send`) | — |
-| Inversión de dependencias | El dominio define el vocabulario y el error; base de datos, configuración y adaptadores dependen de él (verificado) | D1–D3 |
+| Inversión de dependencias | El dominio define el vocabulario y el error; base de datos, configuración y adaptadores dependen de él (verificado) | D3 |
 
 ## 7. Datos
 
@@ -187,7 +187,7 @@ caché distribuida. Hoy no resuelven un problema real (§9 dice cuándo sí).
 | Navegador (Playwright) | Comportamiento, accesibilidad (axe), dispositivos, manipulación | 183 Chromium, 181 WebKit, Firefox en CI |
 
 CI (`.github/workflows/ci.yml`): formato, ESLint, TypeScript, unitarias, integración, e2e en los
-tres motores, `npm audit`, gitleaks y CodeQL. La cobertura de líneas **no se mide** todavía (§11, D6).
+tres motores, `npm audit`, gitleaks y CodeQL. La cobertura de líneas **no se mide** todavía (§12, D6).
 
 ## 11. Observabilidad y monitoreo
 
@@ -203,8 +203,8 @@ de humo; chequeos programados en GitHub Actions; avisos al dueño (hoja y, si se
 
 | ID | Deuda | Impacto | Fase |
 |---|---|---|---|
-| D1 | `services/auth.ts` y `social.ts` importan `AppError` desde la capa HTTP | Bajo (reexportación) | 1, al publicar el cambio del panel |
-| D2 | `modules/auth/routes.ts` toma `SocialProvider` de `db/` | Bajo | 1, ídem |
+| D1 | ~~`services/auth.ts` y `social.ts` importaban `AppError` desde la capa HTTP~~ | Corregido el 2026-11-30 (`domain/errors.ts`) | — |
+| D2 | ~~`modules/auth/routes.ts` tomaba `SocialProvider` de `db/`~~ | Corregido el 2026-11-30 (`domain/vocabulary.ts`) | — |
 | D3 | `config/env.ts` usa la función del adaptador de Green-API | Bajo | 2 |
 | D4 | ~~Los servicios usaban el logger de Fastify~~ | Corregido: interfaz `AppLogger` (`lib/logger.ts`) | — |
 | D5 | `notifications.ts` concentra 4 responsabilidades | Medio: cambios riesgosos en avisos | 2 |
@@ -213,7 +213,7 @@ de humo; chequeos programados en GitHub Actions; avisos al dueño (hoja y, si se
 
 **Fase 1 (ahora):** reglas de arquitectura verificadas (hecho), vocabulario y errores en el dominio
 (hecho), monitor externo de disponibilidad sobre `/api/health` cada 5 minutos (lo crea el dueño:
-UptimeRobot o Better Stack, gratis, con aviso al correo o a Telegram), D1 y D2 al publicar el panel.
+UptimeRobot o Better Stack, gratis, con aviso al correo o a Telegram), D1 y D2 (hecho).
 
 **Fase 2:** dividir `notifications.ts` con el patrón Estrategia (un remitente por canal: correo, hoja,
 WhatsApp y webhook, más una bandeja común) sin cambiar su comportamiento, protegido por las pruebas

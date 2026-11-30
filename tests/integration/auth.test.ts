@@ -102,31 +102,48 @@ describe('Google OIDC', () => {
     expect(denied.session).toBeUndefined();
   });
 
-  it('el correo del panel no abre una cuenta de cliente (queda solo para administrar)', async () => {
-    h.google.identity = {
-      sub: 'g-dueno-tienda',
-      email: ADMIN_EMAIL.toUpperCase(),
-      emailVerified: true,
-      name: 'Dueño',
-    };
-    const { callback, session } = await googleLogin('cliente');
-    expect(callback.headers.location).toBe('/?acceso=error&motivo=reservada');
-    expect(session).toBeUndefined();
-    const created = await h.database.db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.googleSub, 'g-dueno-tienda'));
-    expect(created).toHaveLength(0);
-    const [event] = await h.database.db
-      .select()
-      .from(auditEvents)
-      .where(eq(auditEvents.action, 'customer.login_reserved'));
-    expect(event?.data).toMatchObject({ provider: 'google' });
+  it('el correo del panel también entra a la tienda, como cliente y sin permisos de panel', async () => {
+    const email = 'admin5@example.com';
+    const local = await createHarness({ ADMIN_EMAILS: `${ADMIN_EMAIL},${email}` });
+    try {
+      local.google.identity = {
+        sub: 'g-dueno-tienda',
+        email: email.toUpperCase(),
+        emailVerified: true,
+        name: 'Dueño',
+      };
+      const start = await local.app.inject({ method: 'GET', url: '/auth/google' });
+      const state = new URL(String(start.headers.location)).searchParams.get('state') ?? '';
+      const cookie = start.cookies.find((c) => c.name === 'tgs_oauth')?.value ?? '';
+      const callback = await local.app.inject({
+        method: 'GET',
+        url: `/auth/google/callback?code=codigo&state=${state}`,
+        cookies: { tgs_oauth: cookie },
+      });
+      expect(callback.headers.location).toBe('/?acceso=ok');
+      const session = {
+        tgs_session: callback.cookies.find((c) => c.name === 'tgs_session')?.value ?? '',
+      };
+      const me = await local.app.inject({ method: 'GET', url: '/api/auth/me', cookies: session });
+      expect(me.json()).toMatchObject({ authenticated: true, user: { email }, admin: null });
+      const accounts = await local.database.db.select().from(users).where(eq(users.email, email));
+      expect(accounts).toHaveLength(1);
+      expect(accounts[0]).toMatchObject({ role: 'customer', googleSub: 'g-dueno-tienda' });
+      // Una sesión de la tienda nunca abre el panel (para ella, el panel no existe).
+      const panel = await local.app.inject({
+        method: 'GET',
+        url: '/api/admin/orders',
+        cookies: session,
+      });
+      expect(panel.statusCode).toBe(404);
+    } finally {
+      await local.close();
+    }
   });
 
-  it('Google del dueño queda en SU cuenta de administración aunque ya existiera como cliente', async () => {
+  it('el Gmail del dueño tiene su cuenta de cliente y la del panel, y ninguna se vuelve la otra', async () => {
     const email = 'admin2@example.com';
-    // Antes de reservar el correo, el dueño entró a la tienda con su Google como cliente.
+    // El dueño ya entraba a la tienda con su Google y además tiene su cuenta del panel.
     const [customer] = await h.database.db
       .insert(users)
       .values({ googleSub: 'g-dueno-2', email, emailVerified: true, role: 'customer' })
@@ -137,38 +154,36 @@ describe('Google OIDC', () => {
       .returning();
     h.google.identity = { sub: 'g-dueno-2', email, emailVerified: true, name: 'Dueño' };
 
-    const { callback, session } = await googleLogin('admin');
-    expect(callback.headers.location).toBe(h.deps.config.adminPath);
-    expect(session).toBeDefined();
-    const accounts = await h.database.db.select().from(users).where(eq(users.email, email));
-    const admins = accounts.filter((u) => u.role === 'admin');
-    // Una sola cuenta de administración: la del dueño, con su contraseña, ahora con Google.
-    expect(admins).toHaveLength(1);
-    expect(admins[0]).toMatchObject({
-      id: owner?.id,
-      googleSub: 'g-dueno-2',
+    // Panel con Google: entra en SU cuenta del panel (la de la contraseña), reconocida por correo.
+    const admin = await googleLogin('admin');
+    expect(admin.callback.headers.location).toBe(h.deps.config.adminPath);
+    const adminMe = await inject({ method: 'GET', url: '/api/auth/me', cookies: admin.session });
+    expect(adminMe.json()).toMatchObject({ authenticated: true, user: { email } });
+    let accounts = await h.database.db.select().from(users).where(eq(users.email, email));
+    expect(accounts.filter((u) => u.role === 'admin')).toHaveLength(1);
+    expect(accounts.find((u) => u.id === owner?.id)).toMatchObject({
+      role: 'admin',
+      googleSub: null,
+      emailVerified: true,
       passwordHash: 'hash-de-prueba',
     });
-    // La cuenta de cliente soltó el Google y sigue siendo de cliente.
+    // La cuenta de cliente conserva su Google y sigue siendo de cliente.
     expect(accounts.find((u) => u.id === customer?.id)).toMatchObject({
       role: 'customer',
-      googleSub: null,
+      googleSub: 'g-dueno-2',
     });
-    const me = await inject({ method: 'GET', url: '/api/auth/me', cookies: session });
-    expect(me.json()).toMatchObject({ authenticated: true, user: { email } });
-    const [moved] = await h.database.db
-      .select()
-      .from(auditEvents)
-      .where(eq(auditEvents.action, 'admin.google_moved_to_owner'));
-    expect(moved).toMatchObject({ entityId: owner?.id, data: { releasedAccounts: 1 } });
 
-    // Y con ese mismo Google ya no se entra a la tienda como cliente.
-    const again = await googleLogin('cliente');
-    expect(again.callback.headers.location).toBe('/?acceso=error&motivo=reservada');
-    expect(again.session).toBeUndefined();
+    // Tienda con el mismo Google: entra en la cuenta de cliente, nunca en la del panel.
+    const shop = await googleLogin('cliente');
+    expect(shop.callback.headers.location).toBe('/?acceso=ok');
+    const shopMe = await inject({ method: 'GET', url: '/api/auth/me', cookies: shop.session });
+    expect(shopMe.json()).toMatchObject({ authenticated: true, admin: null });
+    accounts = await h.database.db.select().from(users).where(eq(users.email, email));
+    expect(accounts).toHaveLength(2);
+    expect(accounts.find((u) => u.id === owner?.id)?.role).toBe('admin');
   });
 
-  it('sin cuenta de administración previa, Google del dueño crea una y nunca asciende al cliente', async () => {
+  it('sin cuenta del panel previa, Google del dueño crea una aparte y nunca asciende al cliente', async () => {
     const email = 'admin3@example.com';
     const local = await createHarness({ ADMIN_EMAILS: `${ADMIN_EMAIL},${email}` });
     try {
@@ -189,12 +204,50 @@ describe('Google OIDC', () => {
       const accounts = await local.database.db.select().from(users).where(eq(users.email, email));
       expect(accounts).toHaveLength(2);
       const admin = accounts.find((u) => u.role === 'admin');
-      expect(admin).toMatchObject({ googleSub: 'g-dueno-3' });
+      expect(admin).toMatchObject({ googleSub: null, emailVerified: true });
       expect(admin?.id).not.toBe(customer?.id);
       expect(accounts.find((u) => u.id === customer?.id)).toMatchObject({
         role: 'customer',
+        googleSub: 'g-dueno-3',
+      });
+    } finally {
+      await local.close();
+    }
+  });
+
+  it('una cuenta del panel de antes que guardaba un Google lo suelta al entrar a la tienda', async () => {
+    const email = 'admin4@example.com';
+    const local = await createHarness({ ADMIN_EMAILS: `${ADMIN_EMAIL},${email}` });
+    try {
+      const [legacy] = await local.database.db
+        .insert(users)
+        .values({ googleSub: 'g-dueno-4', email, emailVerified: true, role: 'admin' })
+        .returning();
+      local.google.identity = { sub: 'g-dueno-4', email, emailVerified: true, name: 'Dueño' };
+      const start = await local.app.inject({ method: 'GET', url: '/auth/google' });
+      const state = new URL(String(start.headers.location)).searchParams.get('state') ?? '';
+      const cookie = start.cookies.find((c) => c.name === 'tgs_oauth')?.value ?? '';
+      const callback = await local.app.inject({
+        method: 'GET',
+        url: `/auth/google/callback?code=codigo&state=${state}`,
+        cookies: { tgs_oauth: cookie },
+      });
+      expect(callback.headers.location).toBe('/?acceso=ok');
+      const accounts = await local.database.db.select().from(users).where(eq(users.email, email));
+      expect(accounts).toHaveLength(2);
+      expect(accounts.find((u) => u.id === legacy?.id)).toMatchObject({
+        role: 'admin',
         googleSub: null,
       });
+      expect(accounts.find((u) => u.id !== legacy?.id)).toMatchObject({
+        role: 'customer',
+        googleSub: 'g-dueno-4',
+      });
+      const [released] = await local.database.db
+        .select()
+        .from(auditEvents)
+        .where(eq(auditEvents.action, 'admin.google_released'));
+      expect(released).toMatchObject({ entityId: legacy?.id });
     } finally {
       await local.close();
     }

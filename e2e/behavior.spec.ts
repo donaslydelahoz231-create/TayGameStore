@@ -266,13 +266,13 @@ test.describe('entrada y acceso', () => {
     await expect(page.locator('#menuLinksList')).not.toContainText('Discord');
   });
 
-  test('el correo del panel no entra como cliente: la tienda explica que está reservado', async ({
+  test('al volver de Google sin sesión, el aviso se ve encima de la bienvenida', async ({
     page,
   }) => {
-    // Así vuelve el servidor cuando alguien entra a la tienda con el correo de ADMIN_EMAILS.
-    await page.goto('/?acceso=error&motivo=reservada');
+    // Así vuelve el servidor cuando el cliente cancela el acceso con Google.
+    await page.goto('/?acceso=error&motivo=cancelado');
     const toast = page.locator('#toastStack .toast');
-    await expect(toast).toContainText('Esta cuenta está reservada y no se usa para comprar');
+    await expect(toast).toContainText('Cancelaste el acceso');
     await expect(page).toHaveURL(/\/$/);
     // El aviso se ve ENCIMA de la bienvenida (antes quedaba debajo y el cliente no lo veía).
     const onTop = await toast.evaluate((el) => {

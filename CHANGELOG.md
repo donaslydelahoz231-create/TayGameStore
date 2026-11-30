@@ -5,6 +5,22 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### Tu Gmail vuelve a entrar en la tienda; el panel, solo con el correo autorizado (2026-11-30)
+
+- **Pedido del dueño**: «solucióname el error del login que no me registra el inicio de sesión… se
+  deja en invitado» y «que reconozca el permiso general solo a usuarios y clientes y la
+  autorización dashboard de mi tienda con mi correo personal».
+- **Causa**: el cambio del panel del mismo día reservaba el correo de `ADMIN_EMAILS` y la tienda lo
+  rechazaba («cuenta reservada»): 4 intentos de 19:43 a 19:46 UTC.
+- **Dos permisos separados**: entrar con Google o Facebook en la tienda siempre abre una cuenta de
+  cliente, también con los correos del dueño, y nunca da acceso al panel. El panel lo autoriza
+  solo `ADMIN_EMAILS` (correo verificado y segundo paso), y reconoce su cuenta por el correo, como
+  con la contraseña y la huella: ya no toma el Google de la cuenta de cliente, así que las dos
+  cuentas no se mezclan y ninguna se convierte en la otra.
+- **Botón verde «Enviar por WhatsApp»** junto a «Corregir mi aviso» (pago por Nequi): con el aviso
+  ya enviado, el cliente vuelve a mandar su pedido por WhatsApp sin corregir nada.
+- **Arquitectura**: corregidas las deudas D1 y D2 (importaciones desde el dominio).
+
 ### Arquitectura verificada: capas con reglas que comprueba la CI, documento v5 y decisiones (2026-11-29)
 
 - **Pedido del dueño**: entender antes de codificar, aplicar SOLID y patrones con criterio, separar

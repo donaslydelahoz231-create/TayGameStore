@@ -61,16 +61,11 @@ const PAQUETES_PROHIBIDOS: Partial<Record<Capa, readonly string[]>> = {
 };
 
 /**
- * Deuda conocida: dependencias que rompen las reglas y se corregirán (docs/ARQUITECTURA.md, §11).
+ * Deuda conocida: dependencias que rompen las reglas y se corregirán (docs/ARQUITECTURA.md, §12).
  * Formato: «archivo -> capa o paquete». Solo se quitan entradas, nunca se agregan.
  */
 const DEUDA_CONOCIDA: Record<string, string> = {
-  // D1: el error de aplicación ya vive en domain/errors.ts; estos dos archivos se actualizan al
-  // publicar el cambio del panel de administración (no se tocan antes para no mezclar cambios).
-  'server/services/auth.ts -> plugins': 'D1',
-  'server/services/social.ts -> plugins': 'D1',
-  // D2: el tipo SocialProvider debe venir de domain/vocabulary.ts (mismo motivo que D1).
-  'server/modules/auth/routes.ts -> db': 'D2',
+  // D1 y D2 (auth.ts y social.ts → plugins; auth/routes.ts → db): corregidas el 2026-11-30.
   // D3: la configuración valida la URL de Green-API con la función del adaptador.
   'server/config/env.ts -> integrations': 'D3',
 };

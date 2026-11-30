@@ -82,6 +82,35 @@ export async function copyNequiKey() {
 }
 
 /**
+ * WhatsApp con el pedido ya escrito para la tienda ('' sin número). Los datos del pago son los que
+ * el cliente escribió en este navegador: el servidor no los devuelve (minimización), así que tras
+ * recargar la página el mensaje sale sin ellos; el dueño ya los tiene en el panel y la hoja.
+ */
+export function nequiWhatsAppLink(order = state.currentOrder) {
+  if (!order) return '';
+  const last4 = ($('nequiLast4')?.value ?? '').trim();
+  const reference = ($('nequiCustomerRef')?.value ?? '').trim();
+  return whatsappLink(
+    state.serverConfig?.support?.whatsapp,
+    orderWhatsAppText(order, { last4, reference }, state.serverConfig?.demo === true),
+  );
+}
+
+/**
+ * Botón verde «Enviar por WhatsApp» junto a «Corregir mi aviso» (pedido del dueño,
+ * 2026-11-30): con el aviso ya enviado, el cliente vuelve a mandar su pedido por WhatsApp sin
+ * corregir nada. El enlace se arma en el mismo clic, con lo que haya escrito en ese momento.
+ */
+export function sendNequiWhatsApp(event) {
+  const url = nequiWhatsAppLink();
+  if (!url) {
+    event.preventDefault();
+    return;
+  }
+  event.currentTarget.href = url;
+}
+
+/**
  * «Ya transferí»: avisa al dueño para que verifique (no confirma ningún pago) y abre WhatsApp con
  * el pedido ya escrito para la tienda (pedido del dueño, 2026-11-23): el cliente solo pulsa
  * enviar. WhatsApp se abre en este mismo clic (antes de esperar al servidor), así el navegador no
@@ -102,10 +131,7 @@ export async function reportNequi(event) {
     toast('La referencia solo lleva letras, números o guiones (4 a 40).', 'bad');
     return;
   }
-  const url = whatsappLink(
-    state.serverConfig?.support?.whatsapp,
-    orderWhatsAppText(order, { last4, reference }, state.serverConfig?.demo === true),
-  );
+  const url = nequiWhatsAppLink(order);
   // Abierto por el clic del cliente: ningún navegador lo bloquea. Sin referencia a esta página.
   if (url) window.open(url, '_blank', 'noopener');
   runtime.paymentBusy = 'nequi';
@@ -173,4 +199,10 @@ export function renderNequi() {
   const reported = nequi.transfer?.status === 'REPORTED';
   setText('nequiReportBtn', reported ? 'Corregir mi aviso' : 'Ya transferí');
   $('nequiReportBtn').disabled = Boolean(runtime.paymentBusy);
+  const waSend = $('nequiWaSend');
+  if (waSend) {
+    const url = reported ? nequiWhatsAppLink(order) : '';
+    waSend.hidden = !url;
+    waSend.href = url || '#';
+  }
 }

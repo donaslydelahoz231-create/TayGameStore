@@ -230,7 +230,7 @@ describe('acceso del administrador', () => {
     expect((await passkeyLogin(laptop)).finish.statusCode).toBe(200);
   });
 
-  it('entrar con Google (mismo correo verificado) vincula la MISMA cuenta del dueño', async () => {
+  it('entrar con Google (mismo correo verificado) abre la MISMA cuenta del dueño', async () => {
     const [before] = await h.database.db.select().from(users).where(eq(users.email, ADMIN_EMAIL));
     expect(before?.googleSub).toBeNull();
     h.google.identity = {
@@ -249,9 +249,15 @@ describe('acceso del administrador', () => {
     });
     expect(sessionCookie(callback)).toBeDefined();
     const accounts = await h.database.db.select().from(users).where(eq(users.email, ADMIN_EMAIL));
-    // Una sola cuenta: la de la contraseña y la huella, ahora también con Google.
+    // Una sola cuenta: la de la contraseña y la huella. Google la reconoce por su correo
+    // verificado y no le deja su Google (ese queda para la cuenta de cliente de la tienda).
     expect(accounts).toHaveLength(1);
-    expect(accounts[0]).toMatchObject({ id: before?.id, googleSub: 'g-dueno', role: 'admin' });
+    expect(accounts[0]).toMatchObject({
+      id: before?.id,
+      googleSub: null,
+      role: 'admin',
+      emailVerified: true,
+    });
     expect(accounts[0]?.passwordHash).toBe(before?.passwordHash);
   });
 

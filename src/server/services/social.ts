@@ -2,9 +2,9 @@ import { and, eq, gt, isNull, or, sql } from 'drizzle-orm';
 import { blocklist, userIdentities, users, type SocialProvider } from '../db/schema.js';
 import type { GoogleIdentity } from '../integrations/google/oidc.js';
 import type { SocialIdentity } from '../integrations/social/providers.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError } from '../domain/errors.js';
 import { isUniqueViolation } from './orders.js';
-import { assertNotReservedForAdmin, toAuthUser, type AuthUser } from './auth.js';
+import { toAuthUser, type AuthUser } from './auth.js';
 import { audit, type Actor, type ServiceDeps } from './context.js';
 
 /**
@@ -14,8 +14,8 @@ import { audit, type Actor, type ServiceDeps } from './context.js';
  * - Se vincula solo de forma explícita, con la sesión abierta ("Vincular" en Mi cuenta).
  *   Nunca por coincidencia de correo: un proveedor con correos sin verificar permitiría
  *   apoderarse de cuentas ajenas.
- * - Ninguna identidad social da acceso de administración, y el correo del panel (ADMIN_EMAILS)
- *   no abre ni vincula cuentas de cliente: es solo para administrar.
+ * - Son cuentas de cliente (también con el correo del dueño): ninguna identidad social da acceso
+ *   de administración. El panel solo lo autoriza ADMIN_EMAILS, con su propio acceso.
  */
 export const LINKABLE_PROVIDERS = ['google', 'facebook'] as const;
 export type LinkableProvider = (typeof LINKABLE_PROVIDERS)[number];
@@ -53,7 +53,6 @@ export async function loginWithSocial(
   actor: Actor,
 ): Promise<AuthUser> {
   await assertNotBlocked(deps, identity.provider, identity.subject);
-  await assertNotReservedForAdmin(deps, identity.email, actor, { provider: identity.provider });
   const now = deps.now();
   const [existing] = await deps.db
     .update(userIdentities)
@@ -127,7 +126,6 @@ export async function linkSocialIdentity(
   actor: Actor,
 ): Promise<void> {
   await assertNotBlocked(deps, identity.provider, identity.subject);
-  await assertNotReservedForAdmin(deps, identity.email, actor, { provider: identity.provider });
   await activeUser(deps, userId);
   const [owner] = await deps.db
     .select({ userId: userIdentities.userId })
@@ -170,7 +168,6 @@ export async function linkGoogleIdentity(
   identity: GoogleIdentity,
   actor: Actor,
 ): Promise<void> {
-  await assertNotReservedForAdmin(deps, identity.email, actor, { provider: 'google' });
   const user = await activeUser(deps, userId);
   if (user.googleSub === identity.sub) return;
   if (user.googleSub)

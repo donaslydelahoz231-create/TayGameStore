@@ -5,22 +5,28 @@ cualquier otra dirección responden «no existe», y para quien no es administra
 rutas `/api/admin/*` también. La cuenta del dueño es el primer correo de `ADMIN_EMAILS`
 (`taygamerstore@gmail.com`).
 
-## Solo el correo del dueño (pedido del dueño, 2026-11-29)
+## Dos permisos separados (pedido del dueño, 2026-11-30)
 
-- Al panel entra **solo** un correo de `ADMIN_EMAILS`, con su segundo paso (código de Google
+- **Tienda (permiso general):** entrar con Google o Facebook es para usuarios y clientes. Siempre
+  abre una **cuenta de cliente**, también con los correos del dueño (por ejemplo el Gmail de la
+  tienda). Una sesión de la tienda nunca da acceso al panel.
+- **Panel (autorización del dashboard):** solo el correo que esté en `ADMIN_EMAILS` (el correo
+  personal que elija el dueño), con correo verificado y segundo paso (código de Google
   Authenticator, o huella). Para cualquier otra cuenta el panel «no existe».
-- Ese correo es **solo para administrar**: no abre ni vincula cuentas de cliente en la tienda
-  (Google ni Facebook). Si alguien entra a la tienda con él, ve «Esta cuenta está reservada y no
-  se usa para comprar» y queda en la auditoría (`customer.login_reserved`). Para comprar, otra
-  cuenta o como invitado.
-- Entrar al panel con Google deja Google en **la misma** cuenta del dueño (la de la contraseña,
-  el código y las huellas). Si ese Google ya tenía una cuenta de cliente de antes, la suelta: la
-  cuenta de cliente nunca se convierte en administradora (`admin.google_moved_to_owner`).
+- **Sin mezclar cuentas:** el panel reconoce su cuenta por el correo (igual con contraseña, huella o
+  Google) y no toma el Google de la cuenta de cliente. Con el mismo Gmail puede haber una cuenta de
+  cliente (tienda) y la cuenta del panel, y ninguna se convierte en la otra. Si una cuenta del panel
+  de antes guardaba un Google, entrar con él a la tienda se lo quita (`admin.google_released`): la
+  sesión de la tienda queda en una cuenta de cliente.
+- Antes (29 y 30-11) el correo del panel no podía entrar como cliente («cuenta reservada»); el dueño
+  pidió que su Gmail vuelva a entrar en la tienda, así que esa regla se retiró.
 - «Ver tienda como cliente» sigue disponible: es la misma cuenta del dueño sin permisos de panel,
   para revisar la tienda; volver al panel pide entrar otra vez.
-- `ADMIN_EMAILS` debe tener **solo** `taygamerstore@gmail.com`: cualquier otro correo que esté
-  ahí también tendría acceso. Lo revisa el dueño en Render → Environment (el valor no es legible
-  por API).
+- `ADMIN_EMAILS` debe tener **solo** los correos que pueden administrar: cualquier correo que esté
+  ahí tiene acceso al panel (con su segundo paso). Lo cambia el dueño en Render → Environment (el
+  valor no es legible por API). Un correo nuevo en `ADMIN_EMAILS` es una cuenta del panel nueva: se
+  activa como la «Primera vez» (abajo), con su contraseña y su propio Google Authenticator; el
+  primer correo de la lista es el que usa «Primera vez».
 
 ## Formas de entrar
 

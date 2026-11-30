@@ -428,3 +428,11 @@
 :root[data-theme='light'] .order-sent-close:focus-visible {
   background: var(--l-soft);
 }
+
+/* ── Botón verde junto a «Corregir mi aviso» (pedido del dueño, 2026-11-30; nequi.js) ── */
+#nequiWaSend {
+  justify-content: center;
+  min-height: var(--ctl-md, 44px);
+  font-weight: 800;
+  text-align: center;
+}

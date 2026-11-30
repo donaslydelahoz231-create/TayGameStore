@@ -561,7 +561,7 @@
 
 /*
  * Avisos del acceso sobre la bienvenida: al volver de Google o Facebook sin sesión («Cancelaste
- * el acceso», cuenta reservada…), la bienvenida (z-index 1200) tapaba el aviso (850) y el cliente
+ * el acceso», cuenta bloqueada…), la bienvenida (z-index 1200) tapaba el aviso (850) y el cliente
  * no veía nada. Mientras la bienvenida está abierta, el aviso va encima (bajo la presentación).
  */
 body.entry-locked .toast-stack {

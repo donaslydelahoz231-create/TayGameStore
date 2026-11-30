@@ -2,7 +2,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import type { AppConfig } from '../../config/env.js';
 import { z } from 'zod';
 import { actorOf, requireAdmin, requireDeps, SESSION_COOKIE } from '../../http/context.js';
-import type { SocialProvider } from '../../db/schema.js';
+import type { SocialProvider } from '../../domain/vocabulary.js';
 import type { GoogleClient } from '../../integrations/google/oidc.js';
 import { OidcError, pkceChallenge } from '../../integrations/google/oidc.js';
 import { SocialAuthError, type SocialClient } from '../../integrations/social/providers.js';
@@ -16,7 +16,6 @@ import {
   createSession,
   enableMfa,
   isAllowlistedAdmin,
-  ReservedAccountError,
   revokeSession,
   rotateSession,
   upsertGoogleUser,
@@ -126,7 +125,6 @@ const callbackQuery = z.object({
 
 /** Motivo (fijo, sin datos) que la tienda traduce a un mensaje. */
 function failureReason(error: unknown, fallback: string): string {
-  if (error instanceof ReservedAccountError) return 'reservada';
   if (error instanceof AppError) {
     if (error.code === 'FORBIDDEN') return 'sin_permiso';
     if (error.code === 'BLOCKED') return 'bloqueado';

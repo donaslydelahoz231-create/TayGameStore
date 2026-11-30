@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, isNull, or, sql } from 'drizzle-orm';
 import {
   auditEvents,
   blocklist,
@@ -18,7 +18,7 @@ import {
   otpauthUri,
 } from '../lib/totp.js';
 import type { GoogleIdentity } from '../integrations/google/oidc.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError } from '../domain/errors.js';
 import { audit, type Actor, type ServiceDeps } from './context.js';
 
 export type OAuthPurpose = 'customer' | 'admin' | 'link';
@@ -76,33 +76,12 @@ export function isAllowlistedAdmin(deps: ServiceDeps, email: string | null): boo
 }
 
 /**
- * Un correo de ADMIN_EMAILS es solo para el panel (pedido del dueño, 2026-11-29): no abre ni
- * vincula cuentas de cliente. Así nunca hay una cuenta de cliente aparte con el correo del dueño.
+ * Dos permisos separados (pedido del dueño, 2026-11-30): el acceso de la tienda (Google o
+ * Facebook) es para usuarios y clientes y siempre abre una cuenta de cliente, también con el
+ * correo del dueño; el panel solo lo autoriza ADMIN_EMAILS, con correo verificado y segundo paso.
+ * Las dos cuentas no se mezclan: la de cliente guarda el Google (googleSub) y la de administración
+ * se reconoce por su correo, como con la contraseña y las huellas.
  */
-export class ReservedAccountError extends AppError {
-  constructor() {
-    super('FORBIDDEN', 403, 'Esta cuenta está reservada y no se usa para comprar.');
-    this.name = 'ReservedAccountError';
-  }
-}
-
-/** Rechaza (y deja en la auditoría) el uso del correo del panel como cuenta de cliente. */
-export async function assertNotReservedForAdmin(
-  deps: ServiceDeps,
-  email: string | null | undefined,
-  actor: Actor,
-  data: Record<string, string>,
-): Promise<void> {
-  if (!isAllowlistedAdmin(deps, email ?? null)) return;
-  await audit(deps.db, actor, {
-    entityType: 'user',
-    entityId: 'reservado',
-    action: 'customer.login_reserved',
-    data,
-  });
-  throw new ReservedAccountError();
-}
-
 export async function upsertGoogleUser(
   deps: ServiceDeps,
   identity: GoogleIdentity,
@@ -136,35 +115,10 @@ export async function upsertGoogleUser(
   }
   // Los correos se guardan en minúsculas (como ADMIN_EMAILS) para que la cuenta coincida.
   const email = identity.email.toLowerCase();
-  if (purpose !== 'admin') {
-    await assertNotReservedForAdmin(deps, email, actor, { provider: 'google' });
-  }
   const user =
     purpose === 'admin'
-      ? await linkOwnerGoogle(deps, identity, email, actor)
-      : (
-          await deps.db
-            .insert(users)
-            .values({
-              googleSub: identity.sub,
-              email,
-              emailVerified: identity.emailVerified,
-              name: identity.name ?? null,
-              role: 'customer',
-              lastLoginAt: now,
-            })
-            .onConflictDoUpdate({
-              target: users.googleSub,
-              set: {
-                email,
-                emailVerified: identity.emailVerified,
-                name: identity.name ?? null,
-                lastLoginAt: now,
-                updatedAt: sql`now()`,
-              },
-            })
-            .returning()
-        )[0];
+      ? await ownerAdminAccount(deps, identity, email)
+      : await customerGoogleAccount(deps, identity, email, actor);
   if (!user) throw new Error('no se guardó el usuario');
   if (user.status !== 'active')
     throw new AppError('FORBIDDEN', 403, 'Esta cuenta está deshabilitada.');
@@ -181,35 +135,26 @@ export async function upsertGoogleUser(
 }
 
 /**
- * Google del dueño (correo verificado y en ADMIN_EMAILS, comprobado antes): siempre en UNA sola
- * cuenta de administración, la de su contraseña, código y huellas. Una cuenta de cliente que
- * tenía este mismo Google (creada antes de reservar el correo) lo suelta: ninguna cuenta de
- * cliente se convierte en administradora ni queda una segunda cuenta del dueño.
+ * Panel: UNA sola cuenta de administración por correo de ADMIN_EMAILS (verificado por Google,
+ * comprobado antes), la misma de la contraseña, el código y las huellas. No toma el Google de
+ * nadie: una cuenta de cliente con el mismo Gmail sigue siendo de cliente y nunca asciende.
  */
-async function linkOwnerGoogle(
+async function ownerAdminAccount(
   deps: ServiceDeps,
   identity: GoogleIdentity,
   email: string,
-  actor: Actor,
 ): Promise<typeof users.$inferSelect | undefined> {
   const now = deps.now();
-  const { user, released } = await deps.db.transaction(async (tx) => {
-    const freed = await tx
-      .update(users)
-      .set({ googleSub: null, updatedAt: sql`now()` })
-      .where(and(eq(users.googleSub, identity.sub), ne(users.role, 'admin')))
-      .returning({ id: users.id });
-    const [linked] = await tx.select().from(users).where(eq(users.googleSub, identity.sub));
-    const [owner] = linked
-      ? [linked]
-      : await tx
-          .select()
-          .from(users)
-          .where(and(eq(users.email, email), eq(users.role, 'admin'), isNull(users.googleSub)))
-          .orderBy(asc(users.createdAt))
-          .limit(1);
+  return deps.db.transaction(async (tx) => {
+    // Dos entradas a la vez no crean dos cuentas de administración para el mismo correo.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'admin:' + email}))`);
+    const [owner] = await tx
+      .select()
+      .from(users)
+      .where(and(eq(users.email, email), eq(users.role, 'admin')))
+      .orderBy(asc(users.createdAt))
+      .limit(1);
     const values = {
-      googleSub: identity.sub,
       email,
       emailVerified: true,
       name: identity.name ?? owner?.name ?? null,
@@ -225,6 +170,49 @@ async function linkOwnerGoogle(
           .insert(users)
           .values({ ...values, role: 'admin' })
           .returning();
+    return saved;
+  });
+}
+
+/**
+ * Tienda: siempre una cuenta de cliente con este Google. Si una cuenta de administración de antes
+ * guardaba este Google, lo suelta (el panel la reconoce por correo): una sesión de la tienda nunca
+ * cae en la cuenta del panel.
+ */
+async function customerGoogleAccount(
+  deps: ServiceDeps,
+  identity: GoogleIdentity,
+  email: string,
+  actor: Actor,
+): Promise<typeof users.$inferSelect | undefined> {
+  const now = deps.now();
+  const { user, released } = await deps.db.transaction(async (tx) => {
+    const freed = await tx
+      .update(users)
+      .set({ googleSub: null, updatedAt: sql`now()` })
+      .where(and(eq(users.googleSub, identity.sub), eq(users.role, 'admin')))
+      .returning({ id: users.id });
+    const [saved] = await tx
+      .insert(users)
+      .values({
+        googleSub: identity.sub,
+        email,
+        emailVerified: identity.emailVerified,
+        name: identity.name ?? null,
+        role: 'customer',
+        lastLoginAt: now,
+      })
+      .onConflictDoUpdate({
+        target: users.googleSub,
+        set: {
+          email,
+          emailVerified: identity.emailVerified,
+          name: identity.name ?? null,
+          lastLoginAt: now,
+          updatedAt: sql`now()`,
+        },
+      })
+      .returning();
     return { user: saved, released: freed.map((row) => row.id) };
   });
   if (user && released.length) {
@@ -233,9 +221,9 @@ async function linkOwnerGoogle(
       { ...actor, userId: user.id },
       {
         entityType: 'user',
-        entityId: user.id,
-        action: 'admin.google_moved_to_owner',
-        data: { releasedAccounts: released.length },
+        entityId: released[0] ?? user.id,
+        action: 'admin.google_released',
+        data: { customerId: user.id },
       },
     );
   }

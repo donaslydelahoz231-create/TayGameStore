@@ -316,6 +316,8 @@ test('«Ya transferí» (con «Pagar») también abre WhatsApp con el pedido lis
   const reference = (await page.locator('#invoiceRef').textContent())?.trim() ?? '';
   expect(reference).toMatch(/^TGS-[0-9A-Z]{10}$/);
   await page.locator('#nequiLast4').fill('4321');
+  // Antes del aviso no hay botón verde: primero «Ya transferí».
+  await expect(page.locator('#nequiWaSend')).toBeHidden();
   whatsappExpected = 1;
   const popup = page.waitForEvent('popup');
   await page.locator('#nequiReportBtn').click();
@@ -330,6 +332,24 @@ test('«Ya transferí» (con «Pagar») también abre WhatsApp con el pedido lis
   await expect(page.locator('#orderSent')).toBeVisible();
   await expect(page.locator('#orderSentWa')).toBeVisible();
   await expect(page.locator('#nequiStatus')).toContainText('Recibimos tu aviso');
+
+  // Con el aviso enviado: «Corregir mi aviso» y, junto, el botón verde para enviar el pedido por
+  // WhatsApp sin corregir nada (pedido del dueño, 2026-11-30).
+  await expect(page.locator('#nequiReportBtn')).toHaveText('Corregir mi aviso');
+  const resend = page.locator('#nequiWaSend');
+  await expect(resend).toBeVisible();
+  await expect(resend).toHaveText(/Enviar por WhatsApp/);
+  expect(await resend.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(
+    'rgb(37, 211, 102)',
+  );
+  whatsappExpected = 2;
+  const again = page.waitForEvent('popup');
+  await resend.click();
+  const second = await again;
+  const resent = whatsappText(second.url());
+  expect(resent).toContain(`Pedido: ${reference}`);
+  expect(resent).toContain('Pago: Nequi, desde la cuenta terminada en 4321.');
+  await second.close();
 });
 
 test('en el celular: barra de compra, resumen y pago en pantalla, y la pestaña sobre la barra', async ({
