@@ -3963,3 +3963,32 @@ no de las pruebas. Ninguna aserción se quitó ni se relajó.
   (no se puede leer por API) y entrar al panel para activar Google Authenticator o la huella.
 - **NO VERIFICADO**: el aviso «cuenta reservada» y el paso de Google a la cuenta del dueño en
   producción (exigen entrar con la cuenta de Google del dueño; probados en integración y e2e).
+
+## 2026-11-30 · Gmail del dueño en la tienda, botón verde «Enviar por WhatsApp» y PR #39 y #40: publicados
+
+- **Pedidos del dueño** (2026-11-30): que su Gmail vuelva a entrar en la tienda («se deja en
+  invitado»), «el permiso general solo a usuarios y clientes y la autorización dashboard de mi
+  tienda», y un botón verde de enviar junto a «Corregir mi aviso». Más «autorizo aplicar los PR 39
+  y 40».
+- **Causa del acceso**: el cambio `4accb13` reservaba el correo de `ADMIN_EMAILS` y la tienda lo
+  rechazaba; 4 rechazos de 19:43 a 19:46 UTC (registros de Render y auditoría, solo conteos).
+- **Cambio** (`004b85f`, 18 archivos): Google o Facebook en la tienda siempre abren una cuenta de
+  cliente (también con los correos del dueño) y nunca dan acceso al panel; el panel reconoce su
+  cuenta por el correo verificado de `ADMIN_EMAILS` y ya no toma el Google de la cuenta de cliente
+  (no se mezclan; `admin.google_released` si una cuenta del panel antigua lo tenía). Botón verde
+  «Enviar por WhatsApp» junto a «Corregir mi aviso» (Nequi). Deudas D1 y D2 corregidas.
+- **Dependencias** (`c687fe5` PR #39: `@fastify/rate-limit` 11.3.0 y `nodemailer` 10.6.1;
+  `777c28a` PR #40: 8 de desarrollo, entre ellas `@playwright/test` 1.65.1): uniones `--no-ff`
+  firmadas TayGameStore, sin conflictos.
+- **Antes de publicar** (árbol final, `npm ci`): los 18 blobs del cambio eran los aprobados;
+  formato, ESLint y TypeScript sin errores; unitarias 447/447; integración 339/339; build;
+  `npm audit` 0; escáner 0; e2e Chromium 183/183 (con el navegador de Playwright 1.65.1).
+- **Publicación** (el dueño, 2026-11-30, a la pregunta de publicar el arreglo, el botón y los PR:
+  «Sí, publica ya (Recomendado)»): push sin forzar `f5004db..777c28a`. Render
+  `dep-dc6u8pk0916s73frodh0` `live` a las 21:03 UTC; 0 avisos y 0 errores en los registros.
+  `golive:check` «LISTO para vender»; burbujas 360 y 1280 px correctas; `/`, `/api/health`,
+  `/api/ready` y `/privacidad.html` 200; la página en vivo trae `nequiWaSend`. GitHub marcó el
+  PR #39 como «merged». CI completa en verde (calidad, integración, e2e en Chromium, Firefox y
+  WebKit, gitleaks), CodeQL, chequeo de producción y Pages.
+- **NO VERIFICADO**: que el dueño entre a la tienda con su Gmail desde su celular (exige su cuenta
+  de Google; probado en integración: el correo del panel entra como cliente y sin panel).
