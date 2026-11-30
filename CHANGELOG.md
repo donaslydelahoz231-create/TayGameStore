@@ -5,6 +5,24 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### El cliente envía su pedido por WhatsApp con el mensaje listo, sin bot (2026-11-23)
+
+- **Pedido del dueño**: «no quiero un bot por el momento, sino que los usuarios me manden al
+  WhatsApp con el mensaje correspondiente». El botón final del pedido por Nequi pasa a ser
+  «Enviar pedido por WhatsApp»: abre WhatsApp con el pedido ya escrito para el número de la tienda
+  (`SUPPORT_WHATSAPP`) y el cliente solo pulsa enviar. En el mismo clic se hace el aviso «Ya
+  transferí» de siempre (panel y hoja). «Ya transferí» del pago con «Pagar» también abre WhatsApp.
+- **El mensaje**: texto plano (sin asteriscos), con el pedido, a nombre de quién, servidor, el ID
+  de Free Fire en su propio renglón, recargas, total y pago (4 últimos dígitos y comprobante).
+  Nunca el correo del cliente. Precios y total los del pedido guardado en el servidor.
+- **Sin bloqueos**: WhatsApp se abre con el propio clic del cliente; la pestaña «Compra exitosa»
+  trae «Abrir WhatsApp otra vez» por si no se abrió.
+- **Sin bot**: el aviso automático (Green-API o CallMeBot) sigue apagado; no se envía nada por
+  cuenta de la tienda.
+- **Textos coherentes**: el paso 3 de «Paga por Nequi» dice que «Ya transferí» abre WhatsApp
+  (solo si la tienda tiene número), y la política de privacidad detalla qué lleva el mensaje y
+  que solo llega si el cliente lo envía.
+
 ### Aviso al WhatsApp del dueño con Green-API, protegido contra spam y fugas (2026-11-19)
 
 - **Disponible otra vez** (pedido del dueño: «que esté disponible y que me llegue»): CallMeBot no

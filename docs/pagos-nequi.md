@@ -100,11 +100,27 @@ mientras espera pago. El **titular** se muestra enmascarado («Tie*** de Pru***�
 entrar a WhatsApp; que solo mediante mi tienda me llegue el pedido»).** Con `ORDER_CHANNEL`
 `whatsapp` o `ambos`, el botón «Revisar, pagar y enviar» con Nequi crea el pedido real **antes**
 de mostrar la cuenta (así nadie paga un pedido que no quedó guardado). El cliente transfiere,
-escribe los 4 últimos dígitos y marca «Ya hice la transferencia». Al pulsar «Confirmar pago y
-enviar» se hace el mismo aviso «Ya transferí» de siempre, y el cliente ve la pestaña flotante
-«Compra exitosa» con la espera de hasta 30 minutos (también al pulsar «Ya transferí» en el pago
-con «Pagar»). El cliente nunca abre WhatsApp. Con tarjeta, PSE,
-Efecty o saldo, el mismo botón lleva al pago en línea (Mercado Pago), como «Pagar».
+escribe los 4 últimos dígitos y marca «Ya hice la transferencia». Con tarjeta, PSE, Efecty o
+saldo, el mismo botón lleva al pago en línea (Mercado Pago), como «Pagar».
+
+**El cliente te envía el pedido por WhatsApp (2026-11-23, pedido del dueño: «no quiero un bot por
+el momento, sino que los usuarios me manden al WhatsApp con el mensaje correspondiente»).** El
+botón final es «Enviar pedido por WhatsApp»: abre WhatsApp con el pedido ya escrito para el número
+de `SUPPORT_WHATSAPP` y el cliente solo pulsa enviar. En el mismo clic la tienda hace el aviso «Ya
+transferí» de siempre, así el pedido queda también en el panel y en la hoja («Pagos pendientes»).
+Luego sale la pestaña «Compra exitosa» con la espera de hasta 30 minutos y un botón «Abrir
+WhatsApp otra vez» por si no se abrió. «Ya transferí» (pago con «Pagar») hace lo mismo.
+
+- **El mensaje** (texto plano, sin asteriscos; el ID solo en su renglón para copiarlo):
+  «Hola TayGameStore, ya pagué mi pedido por Nequi.», el pedido (`TGS-…`), a nombre de quién, el
+  servidor, el ID de Free Fire, las recargas, el total y el pago (4 últimos dígitos y comprobante,
+  si lo escribió). Nunca el correo del cliente. Lo arma la tienda con el pedido que guardó el
+  servidor (precios y total reales), y lo envía el propio cliente desde su WhatsApp.
+- **WhatsApp se abre por el clic del cliente** (un enlace `wa.me`, o `window.open` en el mismo
+  clic de «Ya transferí»), así ningún navegador lo bloquea. Si el aviso a la tienda fallara, el
+  cliente ve el error y su mensaje de WhatsApp igual te llega.
+- **Sin bot**: la tienda no envía nada por su cuenta. El aviso automático (Green-API o CallMeBot,
+  abajo) queda apagado mientras no tenga sus variables en Render.
 
 Desde ese día la cuenta ya no se publica en `/api/config` (antes, entre el 2026-11-11 y el
 2026-11-18, el pedido por WhatsApp la publicaba en `orderPayment` porque no creaba pedidos). Esto

@@ -346,6 +346,39 @@
   font-size: var(--fs-2xs);
   line-height: 1.45;
 }
+/* Enlace de respaldo a WhatsApp (pedido ya escrito para la tienda), verde de WhatsApp. */
+.order-sent-text .order-sent-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  margin-top: 4px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #1fa855, #25d366);
+  color: #062010;
+  font-size: var(--fs-2xs);
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.order-sent-text .order-sent-wa[hidden] {
+  display: none;
+}
+.order-sent-text .order-sent-wa span {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+.order-sent-text .order-sent-wa svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.order-sent-text .order-sent-wa:focus-visible {
+  outline: 2px solid #25d366;
+  outline-offset: 2px;
+}
 .order-sent-close {
   flex: none;
   width: 30px;

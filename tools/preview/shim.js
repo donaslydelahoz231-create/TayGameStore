@@ -1212,7 +1212,7 @@
       '<p>Es tu tienda real (misma interfaz y mismas reglas de pedido), funcionando dentro de tu navegador. No hay servidor, dinero ni cuentas reales; los datos se guardan solo en este navegador.</p>' +
       (WHATSAPP_DEMO
         ? '<ul><li><b>Envío del pedido desde la tienda (DEMO):</b> eliges paquetes, escribes tu ID dos veces y pulsas «Sí, es mi ID», completas tus datos y eliges cómo pagar.</li>' +
-          '<li>«Revisar, pagar y enviar» con <b>Nequi</b>: se crea el pedido y ves una cuenta <b>ficticia</b>. Escribe 4 dígitos cualquiera, marca «Ya hice la transferencia» y pulsa «Confirmar pago y enviar»: aparece «Compra exitosa» con la espera. El cliente no abre WhatsApp; en tu tienda real el pedido te llega a tu WhatsApp, a tu panel y a tu hoja.</li>' +
+          '<li>«Revisar, pagar y enviar» con <b>Nequi</b>: se crea el pedido y ves una cuenta <b>ficticia</b>. Escribe 4 dígitos cualquiera, marca «Ya hice la transferencia» y pulsa «Enviar pedido por WhatsApp»: en tu tienda real se abre WhatsApp con el pedido ya escrito para tu número (el cliente solo pulsa enviar) y el pedido queda en tu panel y tu hoja. Aquí verás el aviso de la vista previa y «Compra exitosa» con la espera.</li>' +
           '<li>Con tarjeta, PSE, Efecty o saldo se paga en línea, como con «Pagar». Nada se cobra: todo es de prueba.</li>'
         : '<ul><li>ID de jugador que empieza por <code>9</code>: aparece nickname y región. Por <code>8</code>: "no existe". Otro: verificación manual por el equipo.</li>') +
       '<li>El pago abre una <b>pasarela de prueba</b> (no es Mercado Pago): eliges aprobar o rechazar.</li>' +

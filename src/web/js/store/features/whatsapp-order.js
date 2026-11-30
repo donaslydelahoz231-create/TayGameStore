@@ -13,22 +13,22 @@ import { orderChannel } from './order-channel.js';
 import { showOrderSent } from './order-sent.js';
 import { isFinalOrderStatus, setCurrentOrder } from './orders.js';
 import { chosenPayMeans } from './pay-means.js';
+import { orderWhatsAppText, whatsappLink } from './whatsapp-message.js';
 
 /**
- * Envío del pedido desde la tienda (ORDER_CHANNEL `whatsapp` o `ambos`). Pedido del dueño,
- * 2026-11-18: «que el cliente no tenga que entrar a WhatsApp y enviar manualmente; que solo
- * mediante mi tienda me llegue el pedido» y, al cliente, una pestaña flotante «Compra exitosa»
- * con un mensaje de espera (order-sent.js).
+ * Envío del pedido desde la tienda (ORDER_CHANNEL `whatsapp` o `ambos`).
  *
  * Con Nequi: «Revisar, pagar y enviar» crea el pedido real ANTES de mostrar la cuenta (así nadie
  * paga un pedido que no quedó guardado), el cliente transfiere, escribe los 4 últimos dígitos de su
- * cuenta y pulsa «Confirmar pago y enviar». Eso es el aviso «Ya transferí» de siempre: el pedido queda en el
- * panel y en la hoja del dueño, y el servidor le escribe a su WhatsApp (CallMeBot, si está
- * configurado). Con tarjeta, PSE, Efecty o saldo: el pago en línea de siempre (Mercado Pago);
- * al confirmarse el pago, el pedido también le llega al dueño.
+ * cuenta y pulsa «Enviar pedido por WhatsApp» (pedido del dueño, 2026-11-23: «no quiero un bot por
+ * el momento, sino que los usuarios me manden al WhatsApp con el mensaje correspondiente»). Ese
+ * botón es un enlace: abre WhatsApp con el pedido ya escrito para el número de la tienda (el cliente
+ * solo pulsa enviar) y, a la vez, hace el aviso «Ya transferí» de siempre, así el pedido queda
+ * también en el panel y en la hoja del dueño. Después sale la pestaña «Compra exitosa»
+ * (order-sent.js). Con tarjeta, PSE, Efecty o saldo: el pago en línea de siempre (Mercado Pago).
  *
- * El navegador nunca decide que algo está pagado: «Compra exitosa» dice que el pedido llegó a la
- * tienda; el pago lo confirma el dueño al ver la transferencia en su app Nequi.
+ * El navegador nunca decide que algo está pagado: el pago lo confirma el dueño al ver la
+ * transferencia en su app Nequi.
  */
 
 const SHORT_PAY_MEANS = {
@@ -43,13 +43,14 @@ const SHORT_PAY_MEANS = {
 const PAY_HINTS = {
   none: 'Elige cómo pagar. Con Nequi te mostramos la cuenta y el total exacto antes de enviar tu pedido; con tarjeta, PSE, Efecty o saldo pagas en línea con Mercado Pago.',
   nequiOnly:
-    'Elige Nequi: te mostramos la cuenta y el total exacto antes de enviar tu pedido, y nos llega al instante.',
+    'Elige Nequi: te mostramos la cuenta y el total exacto, pagas y nos envías tu pedido por WhatsApp ya escrito.',
   transfer:
-    'Al revisar tu pedido verás la cuenta Nequi y el total exacto: transfieres, nos informas el pago y tu pedido nos llega al instante.',
+    'Al revisar tu pedido verás la cuenta Nequi y el total exacto: transfieres y nos envías tu pedido por WhatsApp, ya escrito.',
   link: 'Pagas en línea con Mercado Pago. Cuando se confirma el pago, tu pedido nos llega solo.',
 };
 
 const isDemo = () => state.serverConfig?.demo === true;
+const storeNumber = () => state.serverConfig?.support?.whatsapp;
 const nequiOn = () => state.serverConfig?.paymentMethods?.nequiManual === true;
 const orderPath = (order, suffix) => '/api/orders/' + encodeURIComponent(order.reference) + suffix;
 
@@ -199,7 +200,7 @@ function payInfoHtml(order) {
   ]
     .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`)
     .join('');
-  return `<ol class="wa-pay-steps"><li>Desde tu app Nequi o la de tu banco, envía el <b>total exacto</b> a la cuenta de abajo${account.holder ? ' (revisa que el titular coincida)' : ''}.</li><li>En el mensaje de la transferencia escribe la <b>referencia</b> de tu pedido.</li><li>Escribe los 4 últimos dígitos de tu cuenta, marca «Ya hice la transferencia» y pulsa «Confirmar pago y enviar».</li></ol><dl class="nequi-pay wa-pay-data">${rows}</dl>${
+  return `<ol class="wa-pay-steps"><li>Desde tu app Nequi o la de tu banco, envía el <b>total exacto</b> a la cuenta de abajo${account.holder ? ' (revisa que el titular coincida)' : ''}.</li><li>En el mensaje de la transferencia escribe la <b>referencia</b> de tu pedido.</li><li>Escribe los 4 últimos dígitos de tu cuenta, marca «Ya hice la transferencia» y pulsa «Enviar pedido por WhatsApp».</li></ol><dl class="nequi-pay wa-pay-data">${rows}</dl>${
     isDemo()
       ? '<p class="wa-pay-demo"><b>DEMO:</b> cuenta de ejemplo. No transfieras dinero real.</p>'
       : ''
@@ -224,18 +225,40 @@ function missingPayment(fields) {
   return null;
 }
 
-/** Estado del botón «Confirmar pago y enviar» según lo que el cliente informó del pago. */
+/** Enlace de WhatsApp con el pedido y el pago que informó el cliente ('' sin número de tienda). */
+function sendLink(order, fields) {
+  return whatsappLink(storeNumber(), orderWhatsAppText(order, fields, isDemo()));
+}
+
+/** Estado del botón «Enviar pedido por WhatsApp» según lo que el cliente informó del pago. */
 export function refreshWhatsAppSend() {
   if ($('waOrderModal')?.hidden !== false) return;
-  const missing = missingPayment(paymentFields());
+  const order = state.currentOrder;
+  const fields = paymentFields();
+  const missing = missingPayment(fields);
+  const url = order ? sendLink(order, fields) : '';
+  const reported = order?.payment?.nequi?.transfer?.status === 'REPORTED';
   const send = $('waOrderSend');
+  send.href = url && !missing ? url : '#';
   send.classList.toggle('is-blocked', Boolean(missing));
   send.setAttribute('aria-disabled', missing || runtime.paymentBusy ? 'true' : 'false');
+  setText(
+    'waOrderSendLabel',
+    url
+      ? reported
+        ? 'Reenviar por WhatsApp'
+        : 'Enviar pedido por WhatsApp'
+      : reported
+        ? 'Corregir y reenviar'
+        : 'Confirmar pago y enviar',
+  );
   setText(
     'waOrderStatus',
     missing
       ? 'Para enviar falta: ' + missing[0].charAt(0).toLowerCase() + missing[0].slice(1)
-      : 'Al pulsar «Confirmar pago y enviar», tu pedido y tu pago nos llegan al instante.',
+      : url
+        ? 'Se abre WhatsApp con tu pedido ya escrito: solo pulsa enviar.'
+        : 'Al pulsar «Confirmar pago y enviar», tu pedido y tu pago nos llegan a la tienda.',
   );
 }
 
@@ -268,30 +291,38 @@ export async function openWhatsAppReview() {
   $('waPayInfo').innerHTML = payInfoHtml(order);
   const reported = order.payment?.nequi?.transfer?.status === 'REPORTED';
   setText('waOrderTitle', reported ? 'Ya enviaste este pedido' : 'Revisa, paga y envía tu pedido');
-  setText('waOrderSendLabel', reported ? 'Corregir y reenviar' : 'Confirmar pago y enviar');
   $('waDemoBadge').hidden = !isDemo();
   $('waDemoNote').hidden = !isDemo();
   modal('waOrderModal', true);
   refreshWhatsAppSend();
 }
 
-/** «Confirmar pago y enviar»: informa la transferencia; el pedido le llega al dueño solo. */
-export async function onWhatsAppSend() {
+/**
+ * «Enviar pedido por WhatsApp» (un enlace): abre WhatsApp con el pedido ya escrito y, a la vez,
+ * informa la transferencia a la tienda (panel y hoja del dueño). El enlace se abre por el propio
+ * clic del cliente, así ningún navegador lo bloquea; sin número de tienda solo se informa el pago.
+ */
+export async function onWhatsAppSend(event) {
   const order = state.currentOrder;
-  if (!order || runtime.paymentBusy) return;
   const fields = paymentFields();
-  const missing = missingPayment(fields);
-  if (missing) {
-    toast(missing[0], 'bad');
-    $(missing[1])?.focus();
+  const missing = order ? missingPayment(fields) : ['Tu pedido no está abierto.', 'waOrderSend'];
+  if (missing || runtime.paymentBusy) {
+    event?.preventDefault();
+    if (missing) {
+      toast(missing[0], 'bad');
+      $(missing[1])?.focus();
+    }
     return;
   }
-  runtime.paymentBusy = 'nequi';
   const send = $('waOrderSend');
-  const label = $('waOrderSendLabel')?.textContent || 'Confirmar pago y enviar';
+  // El enlace con lo último que escribió el cliente (el clic lo abre después de este código).
+  const url = sendLink(order, fields);
+  if (url) send.href = url;
+  else event?.preventDefault();
+  runtime.paymentBusy = 'nequi';
+  const label = $('waOrderSendLabel')?.textContent || 'Enviar pedido por WhatsApp';
   send.setAttribute('aria-disabled', 'true');
   send.classList.add('is-busy');
-  setText('waOrderSendLabel', 'Enviando…');
   try {
     const j = await api(orderPath(order, '/nequi/report'), {
       method: 'POST',
@@ -302,9 +333,17 @@ export async function onWhatsAppSend() {
     });
     setCurrentOrder(j.order);
     modal('waOrderModal', false);
-    showOrderSent(j.order);
+    showOrderSent(j.order, url ? { url, opened: true } : null);
   } catch (err) {
-    toast(errorMessage(err, 'No se pudo enviar tu pedido. Inténtalo de nuevo.'), 'bad');
+    toast(
+      url
+        ? errorMessage(
+            err,
+            'Se abrió WhatsApp con tu pedido, pero no pudimos guardarlo en la tienda. Envía el mensaje y te ayudamos por ahí.',
+          )
+        : errorMessage(err, 'No se pudo enviar tu pedido. Inténtalo de nuevo.'),
+      'bad',
+    );
     setText('waOrderSendLabel', label);
   } finally {
     runtime.paymentBusy = false;
@@ -354,7 +393,7 @@ export function renderWhatsAppOrder() {
     !ready
       ? 'Para continuar falta: ' + missing[0].charAt(0).toLowerCase() + missing[0].slice(1)
       : payKind(chosenPayMeans()) === 'transfer'
-        ? 'Todo listo: revisa tu pedido, paga por Nequi y envíalo. Nos llega al instante.'
+        ? 'Todo listo: revisa tu pedido, paga por Nequi y envíanoslo por WhatsApp.'
         : 'Todo listo: pagas en línea con Mercado Pago y tu pedido nos llega solo.',
   );
 }

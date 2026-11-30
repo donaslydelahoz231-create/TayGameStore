@@ -316,7 +316,7 @@ function bindInvoiceAndCheckout() {
   $('waOrderBtn').onclick = openWhatsAppReview;
   $('waOrderSend').onclick = onWhatsAppSend;
   $('waPayInfo').onclick = onPayInfoClick;
-  // Datos del pago (Nequi): solo dígitos en la cuenta; el botón «Confirmar pago y enviar» dice qué falta.
+  // Datos del pago (Nequi): solo dígitos en la cuenta; el botón de envío dice qué falta.
   $('waPayLast4').oninput = (e) => {
     e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
     refreshWhatsAppSend();

@@ -7,6 +7,7 @@ import { runtime, state } from '../state.js';
 import { toast } from '../ui.js';
 import { showOrderSent } from './order-sent.js';
 import { setCurrentOrder } from './orders.js';
+import { orderWhatsAppText, whatsappLink } from './whatsapp-message.js';
 
 /**
  * Pago por transferencia Nequi, independiente de Mercado Pago. El navegador solo muestra lo que
@@ -81,8 +82,10 @@ export async function copyNequiKey() {
 }
 
 /**
- * «Ya transferí»: avisa al dueño para que verifique (no confirma ningún pago). El servidor le
- * escribe a su WhatsApp en ese momento y el cliente ve la pestaña «Compra exitosa» con la espera.
+ * «Ya transferí»: avisa al dueño para que verifique (no confirma ningún pago) y abre WhatsApp con
+ * el pedido ya escrito para la tienda (pedido del dueño, 2026-11-23): el cliente solo pulsa
+ * enviar. WhatsApp se abre en este mismo clic (antes de esperar al servidor), así el navegador no
+ * lo bloquea; la pestaña «Compra exitosa» trae el mismo enlace por si no se abrió.
  */
 export async function reportNequi(event) {
   event.preventDefault();
@@ -99,6 +102,12 @@ export async function reportNequi(event) {
     toast('La referencia solo lleva letras, números o guiones (4 a 40).', 'bad');
     return;
   }
+  const url = whatsappLink(
+    state.serverConfig?.support?.whatsapp,
+    orderWhatsAppText(order, { last4, reference }, state.serverConfig?.demo === true),
+  );
+  // Abierto por el clic del cliente: ningún navegador lo bloquea. Sin referencia a esta página.
+  if (url) window.open(url, '_blank', 'noopener');
   runtime.paymentBusy = 'nequi';
   renderAll();
   try {
@@ -107,7 +116,7 @@ export async function reportNequi(event) {
       body: { senderLast4: last4, ...(reference ? { reference } : {}) },
     });
     setCurrentOrder(j.order);
-    showOrderSent(j.order);
+    showOrderSent(j.order, url ? { url, opened: true } : null);
   } catch (err) {
     toast(errorMessage(err, 'No se pudo enviar el aviso. Inténtalo de nuevo.'), 'bad');
   } finally {
@@ -158,6 +167,8 @@ export function renderNequi() {
   $('nequiHolderWrap').hidden = !account?.holder;
   $('nequiHolderCheck').hidden = !account?.holder;
   setText('nequiHolder', account?.holder ?? '');
+  // El paso 3 solo promete WhatsApp si la tienda tiene un número válido para abrirlo.
+  $('nequiStepWa').hidden = !whatsappLink(state.serverConfig?.support?.whatsapp, nequi.reference);
   setText('nequiStatus', statusText(nequi));
   const reported = nequi.transfer?.status === 'REPORTED';
   setText('nequiReportBtn', reported ? 'Corregir mi aviso' : 'Ya transferí');

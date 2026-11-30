@@ -2,20 +2,23 @@ import { expect, test, type Page } from '@playwright/test';
 import { enterAsGuest, preparePage, unexpectedErrors } from './support/page.js';
 
 /**
- * Envío del pedido desde la tienda (ORDER_CHANNEL `whatsapp` o `ambos`; pedido del dueño,
- * 2026-11-18) contra el servidor real de pruebas: el cliente nunca abre WhatsApp. Con Nequi,
- * «Revisar, pagar y enviar» crea el pedido real, muestra la cuenta que da el servidor, exige los
- * 4 dígitos y «Ya hice la transferencia», informa el pago y muestra la pestaña «Compra exitosa»
- * con la espera de 30 minutos; el WhatsApp del dueño (CallMeBot simulado en el servidor de
- * pruebas) recibe el pedido con datos mínimos. Con tarjeta, PSE, Efecty o saldo se paga en línea
- * como con «Pagar». El canal se simula parcheando /api/config; wa.me se responde en local y se
- * cuenta: ninguna prueba debe abrirlo. Catálogo de pruebas con la promo siempre activa:
- * 110 💎 a $ 3.800 (lista $ 4.000) y 572 💎 a $ 17.000 (lista $ 18.000). Datos ficticios.
+ * Envío del pedido desde la tienda (ORDER_CHANNEL `whatsapp` o `ambos`) contra el servidor real de
+ * pruebas. Con Nequi, «Revisar, pagar y enviar» crea el pedido real, muestra la cuenta que da el
+ * servidor, exige los 4 dígitos y «Ya hice la transferencia» y, al pulsar «Enviar pedido por
+ * WhatsApp», abre WhatsApp con el pedido ya escrito para el número de la tienda (pedido del dueño,
+ * 2026-11-23: sin bot, el cliente envía el mensaje), informa el pago a la tienda y muestra la
+ * pestaña «Compra exitosa» con la espera de 30 minutos. Con tarjeta, PSE, Efecty o saldo se paga en
+ * línea como con «Pagar». El canal y el número de la tienda (ficticio) se simulan parcheando
+ * /api/config; wa.me se responde en local y se cuenta. Catálogo de pruebas con la promo siempre
+ * activa: 110 💎 a $ 3.800 (lista $ 4.000) y 572 💎 a $ 17.000 (lista $ 18.000). Datos ficticios.
  */
 
 let consoleErrors: string[] = [];
-/** Veces que la página intentó abrir WhatsApp (debe quedar en 0). */
+/** Veces que la página abrió WhatsApp, y las que cada prueba espera. */
 let whatsappOpened = 0;
+let whatsappExpected = 0;
+/** Número ficticio de la tienda (57 + diez ceros). */
+const STORE_WHATSAPP = '570000000000';
 
 const operator = (page: Page, path: string, data: object) =>
   page.request.post(`/__e2e__/${path}`, { data, headers: { 'x-tgs-csrf': '1' } });
@@ -24,6 +27,7 @@ test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-1280', 'envío del pedido: un solo proyecto');
   consoleErrors = await preparePage(page);
   whatsappOpened = 0;
+  whatsappExpected = 0;
   await page.context().route('https://wa.me/**', (route) => {
     whatsappOpened += 1;
     return route.fulfill({ contentType: 'text/html', body: '<title>WhatsApp (simulado)</title>' });
@@ -32,24 +36,44 @@ test.beforeEach(async ({ page }, testInfo) => {
 
 test.afterEach(() => {
   expect(unexpectedErrors(consoleErrors)).toEqual([]);
-  expect(whatsappOpened).toBe(0);
+  expect(whatsappOpened).toBe(whatsappExpected);
 });
+
+/** Texto del mensaje que trae un enlace de WhatsApp. */
+function whatsappText(url: string): string {
+  const parsed = new URL(url);
+  expect(`${parsed.origin}${parsed.pathname}`).toBe(`https://wa.me/${STORE_WHATSAPP}`);
+  return parsed.searchParams.get('text') ?? '';
+}
 
 async function withChannel(
   page: Page,
-  options: { orderChannel?: string | null; demo?: boolean; mercadoPago?: boolean } = {},
+  options: {
+    orderChannel?: string | null;
+    demo?: boolean;
+    mercadoPago?: boolean;
+    storeWhatsApp?: string;
+  } = {},
 ) {
-  const { orderChannel = 'whatsapp', demo = true, mercadoPago = true } = options;
+  const {
+    orderChannel = 'whatsapp',
+    demo = true,
+    mercadoPago = true,
+    storeWhatsApp = STORE_WHATSAPP,
+  } = options;
   await page.route('**/api/config', async (route) => {
     const response = await route.fetch();
     const body = (await response.json()) as Record<string, unknown> & {
       paymentMethods?: Record<string, unknown>;
+      support?: Record<string, unknown>;
     };
     await route.fulfill({
       response,
       json: {
         ...body,
         ...(orderChannel ? { orderChannel, demo } : {}),
+        // SUPPORT_WHATSAPP del servidor: el número al que el cliente envía su pedido.
+        support: { ...body.support, whatsapp: storeWhatsApp },
         // MERCADOPAGO_NEW_PAYMENTS=false en el servidor: la tienda no ofrece Mercado Pago.
         ...(mercadoPago ? {} : { paymentMethods: { ...body.paymentMethods, mercadopago: false } }),
       },
@@ -95,11 +119,6 @@ async function nequiLikeProduction(page: Page) {
   expect((await operator(page, 'nequi', { enabled: true })).ok()).toBe(true);
 }
 
-async function ownerWhatsApp(page: Page): Promise<string[]> {
-  const res = await page.request.get('/__e2e__/owner-whatsapp');
-  return ((await res.json()) as { sent: string[] }).sent;
-}
-
 test('por defecto la tienda no cambia: solo «Pagar» y sin el envío desde la tienda', async ({
   page,
 }) => {
@@ -112,7 +131,7 @@ test('por defecto la tienda no cambia: solo «Pagar» y sin el envío desde la t
   await expect(page.locator('#orderSent')).toBeHidden();
 });
 
-test('Nequi: crea el pedido, muestra la cuenta, exige el pago informado y lo envía sin abrir WhatsApp', async ({
+test('Nequi: crea el pedido, muestra la cuenta, exige el pago informado y abre WhatsApp con el pedido listo', async ({
   page,
 }) => {
   await nequiLikeProduction(page);
@@ -172,7 +191,7 @@ test('Nequi: crea el pedido, muestra la cuenta, exige el pago informado y lo env
 
   // Sin el pago informado no se envía y se dice qué falta.
   const send = page.locator('#waOrderSend');
-  await expect(send).toContainText('Confirmar pago y enviar');
+  await expect(send).toContainText('Enviar pedido por WhatsApp');
   await expect(send).toHaveAttribute('aria-disabled', 'true');
   // aria-disabled: Playwright no lo pulsa por sí solo; una persona sí, y el clic le explica qué falta.
   await send.click({ force: true });
@@ -185,13 +204,28 @@ test('Nequi: crea el pedido, muestra la cuenta, exige el pago informado y lo env
   await page.locator('#waPayRef').fill('M12345678');
   await page.locator('#waPayDone').check();
   await expect(send).toHaveAttribute('aria-disabled', 'false');
-  await expect(page.locator('#waOrderStatus')).toContainText('nos llegan al instante');
+  await expect(page.locator('#waOrderStatus')).toContainText('solo pulsa enviar');
 
-  // Enviar: sin WhatsApp; el diálogo se cierra y aparece la pestaña flotante con la espera.
-  const before = (await ownerWhatsApp(page)).length;
-  let popups = 0;
-  page.on('popup', () => (popups += 1));
+  // Enviar: se abre WhatsApp con el pedido ya escrito para la tienda (el cliente solo pulsa
+  // enviar), el pago queda informado y aparece la pestaña flotante con la espera.
+  whatsappExpected = 1;
+  const popup = page.waitForEvent('popup');
   await send.click();
+  const whatsapp = await popup;
+  const text = whatsappText(whatsapp.url());
+  expect(text).toContain('Hola TayGameStore, ya pagué mi pedido por Nequi.');
+  expect(text).toContain(`Pedido: ${reference}`);
+  expect(text).toContain('A nombre de: Cliente Ficticio');
+  // El ID va solo en su renglón: WhatsApp deja copiarlo sin el resto del mensaje.
+  expect(text).toContain('ID Free Fire:\n734567871\n');
+  expect(text).toContain('- 100 + 10 Diamantes x2\n- 520 + 52 Diamantes x1');
+  expect(text).toContain('Total: $ 24.600 COP');
+  expect(text).toContain('Pago: Nequi, desde la cuenta terminada en 1234.');
+  expect(text).toContain('Comprobante: M12345678.');
+  // Texto plano y sin el correo del cliente (queda en el panel).
+  expect(text).not.toContain('cliente-734567871@example.com');
+  expect(text).not.toMatch(/[*_~`]/);
+  await whatsapp.close();
   await expect(page.locator('#waOrderModal')).toBeHidden();
   const sent = page.locator('#orderSent');
   await expect(sent).toBeVisible();
@@ -199,29 +233,21 @@ test('Nequi: crea el pedido, muestra la cuenta, exige el pago informado y lo env
   await expect(page.locator('#orderSentWait')).toHaveText(
     'Tu recarga llegará al ID 734567871 en un máximo de 30 minutos, apenas verifiquemos tu pago.',
   );
-  expect(popups).toBe(0);
-  // El pedido queda informado (no pagado): lo confirma el dueño al ver el dinero.
+  // Por si WhatsApp no se abrió, la pestaña trae el mismo enlace.
+  const again = page.locator('#orderSentWa');
+  await expect(again).toBeVisible();
+  await expect(again).toContainText('Abrir WhatsApp otra vez');
+  expect(whatsappText((await again.getAttribute('href')) ?? '')).toBe(text);
+  // El pedido queda informado en la tienda (no pagado): lo confirma el dueño al ver el dinero.
   await expect(page.locator('#nequiStatus')).toContainText('Recibimos tu aviso');
   await expect(page.locator('#invoiceState')).toHaveText('Transferencia Nequi por verificar');
-
-  // Al dueño le llega solo a su WhatsApp, con datos mínimos (sin nombre ni correo).
-  await expect.poll(async () => (await ownerWhatsApp(page)).length).toBe(before + 1);
-  const text = (await ownerWhatsApp(page)).at(-1) ?? '';
-  expect(text).toContain(`Pedido: ${reference}`);
-  // El ID va solo en su renglón: WhatsApp deja copiarlo sin el resto del mensaje.
-  expect(text).toContain('ID Free Fire:\n734567871\n');
-  expect(text).toContain('Total: $ 24.600 COP');
-  expect(text).toContain('Pago: Nequi, desde la cuenta terminada en 1234.');
-  expect(text).not.toContain('Cliente Ficticio');
-  expect(text).not.toContain('cliente-734567871@example.com');
-  expect(text).not.toMatch(/[*_~`]/);
 
   // La pestaña se cierra con su ×; reabrir dice que ya se envió (y permite corregir).
   await page.locator('#orderSentClose').click();
   await expect(sent).toBeHidden();
   await next.click();
   await expect(page.locator('#waOrderTitle')).toHaveText('Ya enviaste este pedido');
-  await expect(page.locator('#waOrderSendLabel')).toHaveText('Corregir y reenviar');
+  await expect(page.locator('#waOrderSendLabel')).toHaveText('Reenviar por WhatsApp');
   await expect(summary.locator('.wa-ref b')).toHaveText(reference);
 });
 
@@ -275,6 +301,37 @@ test('«ambos»: «Pagar» sigue y el envío se suma; fuera de la demo, sin DEMO
   await expect(page.locator('#waPayInfo')).not.toContainText('DEMO');
 });
 
+test('«Ya transferí» (con «Pagar») también abre WhatsApp con el pedido listo', async ({ page }) => {
+  await nequiLikeProduction(page);
+  await withChannel(page, { orderChannel: 'ambos', demo: false, mercadoPago: false });
+  await page.goto('/');
+  await enterAsGuest(page);
+  await product(page, '100 + 10 Diamantes').locator('.add-btn').click();
+  await confirmOwnUid(page, '734567876');
+  await customerData(page, 'nequi');
+  await page.locator('#payBtn').click();
+  await expect(page.locator('#nequiBox')).toBeVisible();
+  // El paso 3 avisa que «Ya transferí» abre WhatsApp (la tienda tiene número).
+  await expect(page.locator('#nequiStepWa')).toBeVisible();
+  const reference = (await page.locator('#invoiceRef').textContent())?.trim() ?? '';
+  expect(reference).toMatch(/^TGS-[0-9A-Z]{10}$/);
+  await page.locator('#nequiLast4').fill('4321');
+  whatsappExpected = 1;
+  const popup = page.waitForEvent('popup');
+  await page.locator('#nequiReportBtn').click();
+  const whatsapp = await popup;
+  const text = whatsappText(whatsapp.url());
+  expect(text).toContain(`Pedido: ${reference}`);
+  expect(text).toContain('ID Free Fire:\n734567876\n');
+  expect(text).toContain('Total: $ 3.800 COP');
+  expect(text).toContain('Pago: Nequi, desde la cuenta terminada en 4321.');
+  expect(text).not.toContain('PEDIDO DE PRUEBA');
+  await whatsapp.close();
+  await expect(page.locator('#orderSent')).toBeVisible();
+  await expect(page.locator('#orderSentWa')).toBeVisible();
+  await expect(page.locator('#nequiStatus')).toContainText('Recibimos tu aviso');
+});
+
 test('en el celular: barra de compra, resumen y pago en pantalla, y la pestaña sobre la barra', async ({
   page,
 }) => {
@@ -302,7 +359,10 @@ test('en el celular: barra de compra, resumen y pago en pantalla, y la pestaña 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator('#waPayLast4').fill('4321');
   await page.locator('#waPayDone').check();
+  whatsappExpected = 1;
+  const popup = page.waitForEvent('popup');
   await page.locator('#waOrderSend').click();
+  await (await popup).close();
   const sent = page.locator('#orderSent');
   await expect(sent).toBeVisible();
   const tab = await sent.boundingBox();
