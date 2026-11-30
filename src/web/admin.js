@@ -509,7 +509,7 @@ async function loadAlerts() {
     items
       .map(
         ([key, label, level]) =>
-          `<div class="adm-alert ${a[key] ? level : ''}"><b>${Number(a[key])}</b>${esc(label)}</div>`,
+          `<div class="adm-alert ${a[key] ? level : ''}"><b>${Number(a[key]) || 0}</b>${esc(label)}</div>`,
       )
       .join('') +
     (lowStock.length

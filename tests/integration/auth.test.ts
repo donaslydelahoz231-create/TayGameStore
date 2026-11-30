@@ -102,6 +102,104 @@ describe('Google OIDC', () => {
     expect(denied.session).toBeUndefined();
   });
 
+  it('el correo del panel no abre una cuenta de cliente (queda solo para administrar)', async () => {
+    h.google.identity = {
+      sub: 'g-dueno-tienda',
+      email: ADMIN_EMAIL.toUpperCase(),
+      emailVerified: true,
+      name: 'Dueño',
+    };
+    const { callback, session } = await googleLogin('cliente');
+    expect(callback.headers.location).toBe('/?acceso=error&motivo=reservada');
+    expect(session).toBeUndefined();
+    const created = await h.database.db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.googleSub, 'g-dueno-tienda'));
+    expect(created).toHaveLength(0);
+    const [event] = await h.database.db
+      .select()
+      .from(auditEvents)
+      .where(eq(auditEvents.action, 'customer.login_reserved'));
+    expect(event?.data).toMatchObject({ provider: 'google' });
+  });
+
+  it('Google del dueño queda en SU cuenta de administración aunque ya existiera como cliente', async () => {
+    const email = 'admin2@example.com';
+    // Antes de reservar el correo, el dueño entró a la tienda con su Google como cliente.
+    const [customer] = await h.database.db
+      .insert(users)
+      .values({ googleSub: 'g-dueno-2', email, emailVerified: true, role: 'customer' })
+      .returning();
+    const [owner] = await h.database.db
+      .insert(users)
+      .values({ email, emailVerified: false, role: 'admin', passwordHash: 'hash-de-prueba' })
+      .returning();
+    h.google.identity = { sub: 'g-dueno-2', email, emailVerified: true, name: 'Dueño' };
+
+    const { callback, session } = await googleLogin('admin');
+    expect(callback.headers.location).toBe(h.deps.config.adminPath);
+    expect(session).toBeDefined();
+    const accounts = await h.database.db.select().from(users).where(eq(users.email, email));
+    const admins = accounts.filter((u) => u.role === 'admin');
+    // Una sola cuenta de administración: la del dueño, con su contraseña, ahora con Google.
+    expect(admins).toHaveLength(1);
+    expect(admins[0]).toMatchObject({
+      id: owner?.id,
+      googleSub: 'g-dueno-2',
+      passwordHash: 'hash-de-prueba',
+    });
+    // La cuenta de cliente soltó el Google y sigue siendo de cliente.
+    expect(accounts.find((u) => u.id === customer?.id)).toMatchObject({
+      role: 'customer',
+      googleSub: null,
+    });
+    const me = await inject({ method: 'GET', url: '/api/auth/me', cookies: session });
+    expect(me.json()).toMatchObject({ authenticated: true, user: { email } });
+    const [moved] = await h.database.db
+      .select()
+      .from(auditEvents)
+      .where(eq(auditEvents.action, 'admin.google_moved_to_owner'));
+    expect(moved).toMatchObject({ entityId: owner?.id, data: { releasedAccounts: 1 } });
+
+    // Y con ese mismo Google ya no se entra a la tienda como cliente.
+    const again = await googleLogin('cliente');
+    expect(again.callback.headers.location).toBe('/?acceso=error&motivo=reservada');
+    expect(again.session).toBeUndefined();
+  });
+
+  it('sin cuenta de administración previa, Google del dueño crea una y nunca asciende al cliente', async () => {
+    const email = 'admin3@example.com';
+    const local = await createHarness({ ADMIN_EMAILS: `${ADMIN_EMAIL},${email}` });
+    try {
+      const [customer] = await local.database.db
+        .insert(users)
+        .values({ googleSub: 'g-dueno-3', email, emailVerified: true, role: 'customer' })
+        .returning();
+      local.google.identity = { sub: 'g-dueno-3', email, emailVerified: true, name: 'Dueño' };
+      const start = await local.app.inject({ method: 'GET', url: '/auth/google?modo=admin' });
+      const state = new URL(String(start.headers.location)).searchParams.get('state') ?? '';
+      const cookie = start.cookies.find((c) => c.name === 'tgs_oauth')?.value ?? '';
+      const callback = await local.app.inject({
+        method: 'GET',
+        url: `/auth/google/callback?code=codigo&state=${state}`,
+        cookies: { tgs_oauth: cookie },
+      });
+      expect(callback.headers.location).toBe(local.deps.config.adminPath);
+      const accounts = await local.database.db.select().from(users).where(eq(users.email, email));
+      expect(accounts).toHaveLength(2);
+      const admin = accounts.find((u) => u.role === 'admin');
+      expect(admin).toMatchObject({ googleSub: 'g-dueno-3' });
+      expect(admin?.id).not.toBe(customer?.id);
+      expect(accounts.find((u) => u.id === customer?.id)).toMatchObject({
+        role: 'customer',
+        googleSub: null,
+      });
+    } finally {
+      await local.close();
+    }
+  });
+
   it('logout revoca la sesión en el servidor', async () => {
     h.google.identity = {
       sub: 'g-logout',

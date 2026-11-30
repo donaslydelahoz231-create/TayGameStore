@@ -5,6 +5,23 @@ cualquier otra dirección responden «no existe», y para quien no es administra
 rutas `/api/admin/*` también. La cuenta del dueño es el primer correo de `ADMIN_EMAILS`
 (`taygamerstore@gmail.com`).
 
+## Solo el correo del dueño (pedido del dueño, 2026-11-29)
+
+- Al panel entra **solo** un correo de `ADMIN_EMAILS`, con su segundo paso (código de Google
+  Authenticator, o huella). Para cualquier otra cuenta el panel «no existe».
+- Ese correo es **solo para administrar**: no abre ni vincula cuentas de cliente en la tienda
+  (Google ni Facebook). Si alguien entra a la tienda con él, ve «Esta cuenta está reservada y no
+  se usa para comprar» y queda en la auditoría (`customer.login_reserved`). Para comprar, otra
+  cuenta o como invitado.
+- Entrar al panel con Google deja Google en **la misma** cuenta del dueño (la de la contraseña,
+  el código y las huellas). Si ese Google ya tenía una cuenta de cliente de antes, la suelta: la
+  cuenta de cliente nunca se convierte en administradora (`admin.google_moved_to_owner`).
+- «Ver tienda como cliente» sigue disponible: es la misma cuenta del dueño sin permisos de panel,
+  para revisar la tienda; volver al panel pide entrar otra vez.
+- `ADMIN_EMAILS` debe tener **solo** `taygamerstore@gmail.com`: cualquier otro correo que esté
+  ahí también tendría acceso. Lo revisa el dueño en Render → Environment (el valor no es legible
+  por API).
+
 ## Formas de entrar
 
 | Método | Pasos | Nivel |
@@ -56,5 +73,7 @@ otro dispositivo.
   método.
 
 Pruebas: `tests/integration/admin-access.test.ts` (frase, contraseña, bloqueo, huella,
-repetición, firma alterada, otro dominio, llave clonada, cambio de contraseña) y
+repetición, firma alterada, otro dominio, llave clonada, cambio de contraseña),
+`tests/integration/auth.test.ts` y `social.test.ts` (el correo del panel no abre ni vincula
+cuentas de cliente; Google queda en la cuenta del dueño) y
 `e2e/behavior.spec.ts` (panel: contraseña → código; huella en Chromium con autenticador virtual).

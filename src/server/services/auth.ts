@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, isNull, ne, or, sql } from 'drizzle-orm';
 import {
   auditEvents,
   blocklist,
@@ -75,6 +75,34 @@ export function isAllowlistedAdmin(deps: ServiceDeps, email: string | null): boo
   return email !== null && deps.config.adminEmails.includes(email.toLowerCase());
 }
 
+/**
+ * Un correo de ADMIN_EMAILS es solo para el panel (pedido del dueño, 2026-11-29): no abre ni
+ * vincula cuentas de cliente. Así nunca hay una cuenta de cliente aparte con el correo del dueño.
+ */
+export class ReservedAccountError extends AppError {
+  constructor() {
+    super('FORBIDDEN', 403, 'Esta cuenta está reservada y no se usa para comprar.');
+    this.name = 'ReservedAccountError';
+  }
+}
+
+/** Rechaza (y deja en la auditoría) el uso del correo del panel como cuenta de cliente. */
+export async function assertNotReservedForAdmin(
+  deps: ServiceDeps,
+  email: string | null | undefined,
+  actor: Actor,
+  data: Record<string, string>,
+): Promise<void> {
+  if (!isAllowlistedAdmin(deps, email ?? null)) return;
+  await audit(deps.db, actor, {
+    entityType: 'user',
+    entityId: 'reservado',
+    action: 'customer.login_reserved',
+    data,
+  });
+  throw new ReservedAccountError();
+}
+
 export async function upsertGoogleUser(
   deps: ServiceDeps,
   identity: GoogleIdentity,
@@ -106,47 +134,37 @@ export async function upsertGoogleUser(
     });
     throw new AppError('FORBIDDEN', 403, 'Esta cuenta no tiene acceso de administración.');
   }
-  const role = purpose === 'admin' ? 'admin' : undefined;
   // Los correos se guardan en minúsculas (como ADMIN_EMAILS) para que la cuenta coincida.
   const email = identity.email.toLowerCase();
-  if (purpose === 'admin') {
-    // La cuenta del dueño creada con contraseña o huella (mismo correo, sin Google aún) queda
-    // vinculada a su Google: una sola cuenta con la misma contraseña, código y huellas. Solo
-    // con correo verificado por Google y en ADMIN_EMAILS (comprobado arriba).
-    await deps.db
-      .update(users)
-      .set({ googleSub: identity.sub, emailVerified: true, updatedAt: sql`now()` })
-      .where(
-        and(
-          eq(users.email, email),
-          eq(users.role, 'admin'),
-          isNull(users.googleSub),
-          sql`not exists (select 1 from users u where u.google_sub = ${identity.sub})`,
-        ),
-      );
+  if (purpose !== 'admin') {
+    await assertNotReservedForAdmin(deps, email, actor, { provider: 'google' });
   }
-  const [user] = await deps.db
-    .insert(users)
-    .values({
-      googleSub: identity.sub,
-      email,
-      emailVerified: identity.emailVerified,
-      name: identity.name ?? null,
-      role: role ?? 'customer',
-      lastLoginAt: now,
-    })
-    .onConflictDoUpdate({
-      target: users.googleSub,
-      set: {
-        email,
-        emailVerified: identity.emailVerified,
-        name: identity.name ?? null,
-        lastLoginAt: now,
-        updatedAt: sql`now()`,
-        ...(role ? { role } : {}),
-      },
-    })
-    .returning();
+  const user =
+    purpose === 'admin'
+      ? await linkOwnerGoogle(deps, identity, email, actor)
+      : (
+          await deps.db
+            .insert(users)
+            .values({
+              googleSub: identity.sub,
+              email,
+              emailVerified: identity.emailVerified,
+              name: identity.name ?? null,
+              role: 'customer',
+              lastLoginAt: now,
+            })
+            .onConflictDoUpdate({
+              target: users.googleSub,
+              set: {
+                email,
+                emailVerified: identity.emailVerified,
+                name: identity.name ?? null,
+                lastLoginAt: now,
+                updatedAt: sql`now()`,
+              },
+            })
+            .returning()
+        )[0];
   if (!user) throw new Error('no se guardó el usuario');
   if (user.status !== 'active')
     throw new AppError('FORBIDDEN', 403, 'Esta cuenta está deshabilitada.');
@@ -160,6 +178,68 @@ export async function upsertGoogleUser(
     },
   );
   return toAuthUser(user);
+}
+
+/**
+ * Google del dueño (correo verificado y en ADMIN_EMAILS, comprobado antes): siempre en UNA sola
+ * cuenta de administración, la de su contraseña, código y huellas. Una cuenta de cliente que
+ * tenía este mismo Google (creada antes de reservar el correo) lo suelta: ninguna cuenta de
+ * cliente se convierte en administradora ni queda una segunda cuenta del dueño.
+ */
+async function linkOwnerGoogle(
+  deps: ServiceDeps,
+  identity: GoogleIdentity,
+  email: string,
+  actor: Actor,
+): Promise<typeof users.$inferSelect | undefined> {
+  const now = deps.now();
+  const { user, released } = await deps.db.transaction(async (tx) => {
+    const freed = await tx
+      .update(users)
+      .set({ googleSub: null, updatedAt: sql`now()` })
+      .where(and(eq(users.googleSub, identity.sub), ne(users.role, 'admin')))
+      .returning({ id: users.id });
+    const [linked] = await tx.select().from(users).where(eq(users.googleSub, identity.sub));
+    const [owner] = linked
+      ? [linked]
+      : await tx
+          .select()
+          .from(users)
+          .where(and(eq(users.email, email), eq(users.role, 'admin'), isNull(users.googleSub)))
+          .orderBy(asc(users.createdAt))
+          .limit(1);
+    const values = {
+      googleSub: identity.sub,
+      email,
+      emailVerified: true,
+      name: identity.name ?? owner?.name ?? null,
+      lastLoginAt: now,
+    };
+    const [saved] = owner
+      ? await tx
+          .update(users)
+          .set({ ...values, updatedAt: sql`now()` })
+          .where(eq(users.id, owner.id))
+          .returning()
+      : await tx
+          .insert(users)
+          .values({ ...values, role: 'admin' })
+          .returning();
+    return { user: saved, released: freed.map((row) => row.id) };
+  });
+  if (user && released.length) {
+    await audit(
+      deps.db,
+      { ...actor, userId: user.id },
+      {
+        entityType: 'user',
+        entityId: user.id,
+        action: 'admin.google_moved_to_owner',
+        data: { releasedAccounts: released.length },
+      },
+    );
+  }
+  return user;
 }
 
 export function toAuthUser(user: typeof users.$inferSelect): AuthUser {

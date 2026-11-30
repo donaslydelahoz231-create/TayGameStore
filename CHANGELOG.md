@@ -5,6 +5,22 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### El panel de administración es solo para el correo del dueño (2026-11-29)
+
+- **Pedido del dueño**: «quiero que mi sitio tenga un dashboard admin con este correo habilitado,
+  no para lo demás». El panel ya existía en su dirección secreta (`ADMIN_PATH`) y solo para los
+  correos de `ADMIN_EMAILS`, con segundo paso (código de Google Authenticator o huella).
+- **Correo solo para el panel**: un correo de `ADMIN_EMAILS` ya no abre ni vincula cuentas de
+  cliente (Google ni Facebook). La tienda muestra «Esta cuenta está reservada y no se usa para
+  comprar» y queda en la auditoría (`customer.login_reserved`).
+- **Una sola cuenta de administrador**: entrar al panel con Google deja Google en la cuenta del
+  dueño (contraseña, código y huellas). Si ese Google tenía una cuenta de cliente de antes, la
+  suelta (`admin.google_moved_to_owner`); antes esa cuenta de cliente se volvía una segunda cuenta
+  de administrador.
+- **Avisos del acceso visibles**: al volver de Google o Facebook sin sesión, los avisos («Cancelaste
+  el acceso», cuenta reservada…) quedaban debajo de la bienvenida y no se veían; ahora salen encima.
+- **Panel**: un contador que falte muestra 0 en vez de «NaN».
+
 ### El cliente envía su pedido por WhatsApp con el mensaje listo, sin bot (2026-11-23)
 
 - **Pedido del dueño**: «no quiero un bot por el momento, sino que los usuarios me manden al

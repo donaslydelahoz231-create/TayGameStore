@@ -16,6 +16,7 @@ import {
   createSession,
   enableMfa,
   isAllowlistedAdmin,
+  ReservedAccountError,
   revokeSession,
   rotateSession,
   upsertGoogleUser,
@@ -125,6 +126,7 @@ const callbackQuery = z.object({
 
 /** Motivo (fijo, sin datos) que la tienda traduce a un mensaje. */
 function failureReason(error: unknown, fallback: string): string {
+  if (error instanceof ReservedAccountError) return 'reservada';
   if (error instanceof AppError) {
     if (error.code === 'FORBIDDEN') return 'sin_permiso';
     if (error.code === 'BLOCKED') return 'bloqueado';

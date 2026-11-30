@@ -253,8 +253,16 @@ describe('vinculación de cuentas', () => {
   });
 
   it('una red social nunca da acceso de administración, aunque el correo sea del admin', async () => {
-    const flow = await socialFlow('facebook', { subject: nextSubject(), email: ADMIN_EMAIL });
-    expect((await me(flow.session)).admin).toBeNull();
+    const subject = nextSubject();
+    const flow = await socialFlow('facebook', { subject, email: ADMIN_EMAIL });
+    // El correo del panel no abre cuentas de cliente: ni sesión ni cuenta nueva.
+    expect(flow.location).toBe('/?acceso=error&motivo=reservada');
+    expect(flow.session).toBeUndefined();
+    const identities = await h.database.db
+      .select()
+      .from(userIdentities)
+      .where(eq(userIdentities.subject, subject));
+    expect(identities).toHaveLength(0);
     const panel = await inject({
       method: 'GET',
       url: '/api/admin/orders',
@@ -262,6 +270,28 @@ describe('vinculación de cuentas', () => {
     });
     // Para quien no es administrador el panel no existe (404).
     expect(panel.statusCode).toBe(404);
+  });
+
+  it('el correo del panel tampoco se vincula a una cuenta de cliente (Facebook ni Google)', async () => {
+    const base = await socialFlow('facebook', {
+      subject: nextSubject(),
+      email: 'cliente-vincula@example.com',
+    });
+    expect(base.session).toBeDefined();
+    const facebook = await socialFlow(
+      'facebook',
+      { subject: nextSubject(), email: ADMIN_EMAIL },
+      { session: base.session, link: true },
+    );
+    expect(facebook.location).toBe('/?acceso=error&motivo=reservada');
+    const google = await googleFlow(
+      { sub: 'g-vincula-dueno', email: ADMIN_EMAIL, name: 'Dueño' },
+      base.session,
+    );
+    expect(google.location).toBe('/?acceso=error&motivo=reservada');
+    const account = await me(base.session);
+    expect(account.authenticated).toBe(true);
+    expect(account.linked).toEqual(['facebook']);
   });
 
   it('/api/config anuncia los accesos configurados (sin Discord)', async () => {

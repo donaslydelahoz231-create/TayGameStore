@@ -23,6 +23,8 @@ const LOGIN_ERRORS = {
   no_configurado: 'Ese acceso no está configurado.',
   en_uso: 'Esa cuenta ya está vinculada a otro usuario de TayGameStore.',
   sesion: 'Inicia sesión para vincular otra cuenta.',
+  reservada:
+    'Esta cuenta está reservada y no se usa para comprar. Entra con otra o compra como invitado.',
 };
 
 /** Mismo formato que valida el servidor (3 a 20: letras sin tildes, números o _). */

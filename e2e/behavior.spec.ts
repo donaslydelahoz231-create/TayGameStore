@@ -265,6 +265,30 @@ test.describe('entrada y acceso', () => {
     await expect(page.locator('#menuLinksList')).toContainText('Facebook ✓');
     await expect(page.locator('#menuLinksList')).not.toContainText('Discord');
   });
+
+  test('el correo del panel no entra como cliente: la tienda explica que está reservado', async ({
+    page,
+  }) => {
+    // Así vuelve el servidor cuando alguien entra a la tienda con el correo de ADMIN_EMAILS.
+    await page.goto('/?acceso=error&motivo=reservada');
+    const toast = page.locator('#toastStack .toast');
+    await expect(toast).toContainText('Esta cuenta está reservada y no se usa para comprar');
+    await expect(page).toHaveURL(/\/$/);
+    // El aviso se ve ENCIMA de la bienvenida (antes quedaba debajo y el cliente no lo veía).
+    const onTop = await toast.evaluate((el) => {
+      const stack = el.parentElement;
+      if (!stack) return false;
+      // La pila no recibe clics (pointer-events: none): se activan solo para medir quién está arriba.
+      stack.style.pointerEvents = 'auto';
+      (el as HTMLElement).style.pointerEvents = 'auto';
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      stack.style.pointerEvents = '';
+      (el as HTMLElement).style.pointerEvents = '';
+      return el.contains(hit);
+    });
+    expect(onTop).toBe(true);
+  });
 });
 
 test.describe('catálogo y carrito', () => {
