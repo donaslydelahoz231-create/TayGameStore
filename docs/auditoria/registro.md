@@ -3902,3 +3902,29 @@ no de las pruebas. Ninguna aserción se quitó ni se relajó.
 - **NO VERIFICADO**: el envío real (sin instancia de Green-API todavía); los límites del plan
   Developer; la postura de WhatsApp frente a números conectados por API no oficial (por eso va en
   una SIM aparte).
+
+## 2026-11-30 · El cliente envía su pedido por WhatsApp con el mensaje listo, sin bot: publicado
+
+- **Pedido del dueño** (2026-11-23 y 2026-11-30): que los clientes le manden el pedido a su
+  WhatsApp con el mensaje listo, sin bot y sin WhatsApp Business, «lo más profesional posible,
+  inmediato». Demo previa en el artefacto del pedido por WhatsApp.
+- **Cambio** (14 archivos): «Enviar pedido por WhatsApp» abre `wa.me` con el pedido ya escrito para
+  el número de la tienda (`SUPPORT_WHATSAPP`), en el mismo clic del cliente (sin bloqueos del
+  navegador); «Ya transferí» también lo abre; «Compra exitosa» trae «Abrir WhatsApp otra vez». Texto
+  plano con pedido, nombre, servidor, ID de Free Fire en su renglón, recargas, total y pago (4
+  últimos dígitos y comprobante); nunca el correo del cliente. Política de privacidad actualizada.
+  Sin API ni bot, WhatsApp exige que el cliente pulse «Enviar».
+- **Antes de publicar**: formato, ESLint y TypeScript sin errores; unitarias 442/442; integración
+  334/334; build; `npm audit` 0; escáner 0; e2e Chromium 182/182 y WebKit 180/180 (+2 omitidas).
+- **Publicación** (el dueño, 2026-11-30, a la pregunta sobre publicar solo este cambio: «Publicar ya
+  (Recomendado)» y, de nuevo, «Sí, publícalo ya (Recomendado)»): `184e135..67aec59` sin forzar,
+  firmado TayGameStore. Los 14 blobs del commit son idénticos a los aprobados y no hay otros
+  archivos. Render `dep-dc6shlks728c73ca5ceg` `live` a las 19:05 UTC; 0 avisos y 0 errores en los
+  registros desde el despliegue. CI completa en verde (calidad, integración, e2e en Chromium,
+  Firefox y WebKit, gitleaks, CodeQL y chequeo de producción). `golive:check`: «LISTO para vender»;
+  prueba de burbujas en 360 y 1280 px correcta; la página en vivo ya sirve «Enviar pedido por
+  WhatsApp». `SUPPORT_WHATSAPP` configurado en producción (12 dígitos; el número no se registra).
+- **Observación**: el commit lo hizo una ejecución paralela del mismo turno de esta sesión; la
+  verificación de arriba se hizo después sobre el commit publicado.
+- **NO VERIFICADO**: que el mensaje llegue al WhatsApp del dueño desde un celular real (lo envía el
+  cliente con su WhatsApp; se prueba con un pedido ficticio de 127.000 cuando el dueño lo indique).
