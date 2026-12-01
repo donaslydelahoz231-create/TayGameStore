@@ -1,6 +1,8 @@
 /* ── «Mi perfil» y foto de perfil (pedido del dueño, 2026-12-01) ─────────────────────────────
- * La foto ocupa el cuadro del ícono de la cuenta (cabecera y menú). La ventana muestra la foto,
- * los datos, el interruptor público/privado y el enlace del perfil. Modo oscuro y claro.
+ * La foto ocupa el cuadro del ícono de la cuenta. Tocar ese ícono (con sesión) abre la página
+ * «Mi perfil» dentro de la tienda: la cabecera sigue a la vista y la página es una columna compacta
+ * (tarjeta, cifras, privacidad, cuenta y accesos), no una ventana que tape todo en el celular.
+ * Estilo propio de la tienda (cristal oscuro, violeta y cian). Modo oscuro y claro.
  */
 .avatar {
   position: relative;
@@ -17,67 +19,227 @@
   visibility: hidden;
 }
 
-#myProfileModal .modal-box {
-  max-width: 460px;
+/* Con la página abierta, la tienda queda detrás (no se ve ni ocupa espacio). */
+body.profile-open #app > main,
+body.profile-open #app > .footer,
+body.profile-open .buy-bar,
+body.profile-open .support-float {
+  display: none !important;
 }
-.mp-top {
+.pf-page {
+  min-height: calc(100dvh - 72px);
+  padding: 14px 14px 40px;
+}
+.pf-wrap {
   display: grid;
-  grid-template-columns: 84px 1fr;
-  gap: 14px;
+  gap: 12px;
+  width: min(100%, 560px);
+  margin: 0 auto;
+}
+.pf-back {
+  display: inline-flex;
+  gap: 8px;
   align-items: center;
-  margin: 2px 0 12px;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.pf-back svg {
+  width: 16px;
+  height: 16px;
+  transform: rotate(180deg);
+}
+.pf-back:hover,
+.pf-back:focus-visible {
+  border-color: var(--violet2);
+}
+.pf-title {
+  margin: 2px 0 0;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  outline: none;
+}
+
+/* Tarjeta: foto, nombre de usuario, ID para copiar y visibilidad. */
+.pf-card {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid rgba(177, 140, 255, 0.28);
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(139, 61, 255, 0.22), transparent 60%),
+    radial-gradient(120% 140% at 100% 100%, rgba(55, 214, 255, 0.14), transparent 60%),
+    rgba(255, 255, 255, 0.03);
 }
 .mp-photo {
   position: relative;
-  width: 84px;
-  height: 84px;
-  overflow: hidden;
-  border: 1px solid rgba(177, 140, 255, 0.4);
-  border-radius: 20px;
+  width: 64px;
+  height: 64px;
+  border: 1px solid rgba(177, 140, 255, 0.45);
+  border-radius: 18px;
   background: linear-gradient(145deg, rgba(139, 61, 255, 0.32), rgba(47, 139, 255, 0.18));
-  box-shadow: 0 0 0 3px rgba(139, 61, 255, 0.12);
 }
-.mp-photo img {
+.mp-photo img,
+.mp-photo-empty {
   width: 100%;
   height: 100%;
+  border-radius: inherit;
   object-fit: cover;
 }
 .mp-photo-empty {
   display: grid;
   place-items: center;
-  width: 100%;
-  height: 100%;
 }
 .mp-photo-empty svg {
-  width: 34px;
-  height: 34px;
-  opacity: 0.7;
+  width: 30px;
+  height: 30px;
+  opacity: 0.75;
 }
-.mp-who {
+.pf-photo-edit {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--panel, #0c1230);
+  border-radius: 50%;
+  background: var(--grad);
+  color: #fff;
+  cursor: pointer;
+}
+.pf-photo-edit::after {
+  /* Área táctil de 44 px sin agrandar el círculo. */
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+.pf-photo-edit svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.pf-photo-edit:disabled {
+  opacity: 0.6;
+}
+.pf-who {
+  display: grid;
+  gap: 3px;
   min-width: 0;
 }
-.mp-who b {
-  display: block;
+.pf-who b {
   font-family: var(--display);
   font-size: 1.05rem;
   overflow-wrap: anywhere;
 }
-.mp-who small {
-  display: block;
+.pf-who small {
   color: var(--muted);
+  font-size: var(--fs-2xs);
   overflow-wrap: anywhere;
 }
-.mp-photo-actions {
+.pf-id {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-self: start;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgba(167, 123, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(5, 8, 21, 0.35);
+  color: var(--muted);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+.pf-id code {
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+.pf-id svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.pf-badge {
+  align-self: start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(57, 224, 138, 0.14);
+  color: var(--green);
+  font-size: var(--fs-label);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.pf-badge.is-private {
+  background: rgba(143, 155, 201, 0.16);
+  color: var(--muted);
+}
+.pf-photo-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 8px 0 4px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: -2px;
 }
-.mp-photo-actions .btn {
-  min-height: 44px;
-  padding: 0 14px;
-  font-size: 0.78rem;
+.pf-photo-row small {
+  color: var(--muted);
+  font-size: var(--fs-2xs);
 }
+
+/* Cifras: pedidos, entregados y miembro desde. */
+.pf-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.pf-stats > div {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  text-align: center;
+}
+.pf-stats b {
+  font-family: var(--display);
+  font-size: 1.1rem;
+}
+.pf-stats small {
+  color: var(--muted);
+  font-size: var(--fs-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.pf-section {
+  margin: 6px 2px -4px;
+  color: var(--muted);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Privacidad: público o privado. */
 .mp-visibility {
   display: flex;
   gap: 14px;
@@ -85,11 +247,12 @@
   justify-content: space-between;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.03);
 }
 .mp-visibility b {
   display: block;
+  font-size: 0.88rem;
 }
 .mp-visibility small {
   display: block;
@@ -107,6 +270,11 @@
   background: rgba(122, 131, 173, 0.35);
   cursor: pointer;
   transition: background 0.2s ease;
+}
+.mp-switch::after {
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
 }
 .mp-switch-knob {
   position: absolute;
@@ -133,28 +301,34 @@
   gap: 10px;
   align-items: center;
   justify-content: space-between;
-  margin-top: 8px;
   padding: 8px 12px;
   border: 1px dashed rgba(160, 175, 255, 0.3);
   border-radius: 12px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
 }
 .mp-link span {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Mi cuenta: correo (oculto) y cómo entra. */
 .mp-data {
   display: grid;
-  gap: 0;
-  margin: 10px 0 8px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
 }
 .mp-data > div {
   display: grid;
-  grid-template-columns: 108px 1fr;
+  grid-template-columns: 96px 1fr;
   gap: 10px;
   align-items: center;
-  padding: 6px 2px;
-  border-bottom: 1px solid var(--line);
+  min-height: 46px;
+  padding: 4px 12px;
+}
+.mp-data > div + div {
+  border-top: 1px solid var(--line);
 }
 .mp-data dt {
   color: var(--muted);
@@ -168,13 +342,11 @@
   gap: 8px;
   align-items: center;
   margin: 0;
+  font-size: 0.85rem;
   overflow-wrap: anywhere;
 }
-.mp-data code {
-  font-size: 0.9rem;
-  letter-spacing: 0.04em;
-}
 .mp-mini {
+  position: relative;
   min-height: 32px;
   padding: 0 10px;
   border: 1px solid rgba(167, 123, 255, 0.45);
@@ -185,21 +357,92 @@
   font-weight: 700;
   cursor: pointer;
 }
+.mp-mini::after,
+.pf-id::after {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
+}
+.pf-id {
+  position: relative;
+}
 .mp-mini:hover,
-.mp-mini:focus-visible {
+.mp-mini:focus-visible,
+.pf-id:hover,
+.pf-id:focus-visible {
   border-color: var(--violet2);
+}
+#profilePage .menu-links {
+  margin: 0;
+}
+
+/* Accesos: una lista corta, como el menú de la cuenta. */
+.pf-list {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.pf-list button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.pf-list button + button {
+  border-top: 1px solid var(--line);
+}
+.pf-list button::after {
+  content: '›';
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 1.2rem;
+}
+.pf-list button svg {
+  width: 18px;
+  height: 18px;
+  color: var(--violet2);
+}
+.pf-list button:hover,
+.pf-list button:focus-visible {
+  background: rgba(139, 61, 255, 0.1);
+  outline: none;
+}
+.pf-list button.danger {
+  color: #ff8b97;
+}
+.pf-list button.danger::after {
+  content: '';
 }
 #mpStatus[data-tone='bad'] {
   color: var(--danger);
 }
-@media (max-width: 420px) {
-  .mp-top {
-    grid-template-columns: 1fr;
-    justify-items: start;
+@media (max-width: 380px) {
+  .pf-card {
+    grid-template-columns: 56px 1fr;
+  }
+  .mp-photo {
+    width: 56px;
+    height: 56px;
+  }
+  .pf-badge {
+    grid-column: 2;
+    justify-self: start;
   }
   .mp-data > div {
     grid-template-columns: 1fr;
-    gap: 4px;
+    gap: 2px;
+    padding: 8px 12px;
   }
 }
 
@@ -223,12 +466,22 @@
 }
 
 /* Modo claro. */
-:root[data-theme='light'] .mp-visibility {
-  border-color: var(--l-border);
-  background: var(--l-soft);
+:root[data-theme='light'] .pf-card {
+  border-color: var(--l-border-2);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(107, 47, 226, 0.1), transparent 60%),
+    radial-gradient(120% 140% at 100% 100%, rgba(7, 117, 156, 0.08), transparent 60%), #fff;
 }
-:root[data-theme='light'] .mp-data > div {
+:root[data-theme='light']
+  :is(.pf-back, .pf-stats > div, .mp-visibility, .mp-data, .pf-list, .pf-id) {
   border-color: var(--l-border);
+  background: #fff;
+}
+:root[data-theme='light'] :is(.mp-data > div + div, .pf-list button + button) {
+  border-color: var(--l-border);
+}
+:root[data-theme='light'] .pf-photo-edit {
+  border-color: #fff;
 }
 :root[data-theme='light'] .mp-switch {
   border-color: var(--l-border-2);
@@ -243,4 +496,15 @@
 :root[data-theme='light'] .mp-mini {
   border-color: var(--l-border-2);
   color: var(--ink);
+}
+:root[data-theme='light'] .pf-badge {
+  background: rgba(11, 127, 72, 0.12);
+  color: #0b7f48;
+}
+:root[data-theme='light'] .pf-badge.is-private {
+  background: var(--l-soft);
+  color: var(--muted);
+}
+:root[data-theme='light'] .pf-list button.danger {
+  color: #c02c3c;
 }

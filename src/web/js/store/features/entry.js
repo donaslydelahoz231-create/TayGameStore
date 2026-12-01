@@ -90,10 +90,11 @@ export function backToLanding() {
 }
 
 /**
- * La bienvenida reaparece con una transición de `visibility`: en su primer cuadro sigue oculta y
- * no admite el foco. Se reintenta cuadro a cuadro (como mucho ~1 s).
+ * Un elemento que aparece con una transición de `visibility` (la bienvenida al volver, la tienda
+ * recién abierta) no admite el foco en sus primeros cuadros. Se reintenta cuadro a cuadro (como
+ * mucho ~1 s).
  */
-function focusWhenVisible(el, frames = 60) {
+export function focusWhenVisible(el, frames = 60) {
   if (!el) return;
   el.focus({ preventScroll: true });
   if (document.activeElement !== el && frames > 0)

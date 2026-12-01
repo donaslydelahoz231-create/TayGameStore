@@ -43,7 +43,7 @@ import { finderSearch, onPlayerUidInput, resetPlayer, verifyPlayer } from './fea
 import { closeSearch, openSearch, search } from './features/search.js';
 import { hideOrderSent } from './features/order-sent.js';
 import { bindPasswordAuth } from './features/password-auth.js';
-import { bindMyProfile } from './features/my-profile.js';
+import { bindMyProfile, openProfilePage } from './features/my-profile.js';
 import {
   onPayInfoClick,
   onWhatsAppSend,
@@ -182,17 +182,16 @@ function bindEntryAndAccount() {
   $('profileForm').onsubmit = saveProfile;
   $('accountBtn').onclick = (e) => {
     e.stopPropagation();
-    // El invitado con nombre de usuario también tiene menú (para cambiarlo o iniciar sesión).
-    if (state.session || state.profile) openAccountMenu();
+    // Con sesión, el ícono de la cuenta lleva a la página «Mi perfil» (pedido del dueño,
+    // 2026-12-01). El invitado con nombre de usuario sigue con su menú (cambiarlo o entrar).
+    if (state.session) void openProfilePage();
+    else if (state.profile) openAccountMenu();
     else modal('loginModal', true);
   };
   bindPasswordAuth();
   bindMyProfile();
-  // Desde «Mi perfil», cambiar el nombre de usuario abre su editor.
-  $('mpRename').onclick = () => {
-    modal('myProfileModal', false);
-    openProfileEditor();
-  };
+  // Desde «Mi perfil», cambiar el nombre de usuario abre su editor (la página sigue detrás).
+  $('mpRename').onclick = () => openProfileEditor();
   $('guestBtn').onclick = () => {
     state.session = null;
     modal('loginModal', false);

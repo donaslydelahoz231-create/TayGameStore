@@ -18,6 +18,7 @@ import { navObserver } from './features/nav.js';
 import { isFinalOrderStatus, loadOrder, startPolling, syncOrder } from './features/orders.js';
 import { consumeAccessFragment, renderTrackAccess } from './features/order-access.js';
 import { handleAccountLink } from './features/password-auth.js';
+import { profilePageRequested } from './features/my-profile.js';
 import { renderPins } from './features/pins.js';
 import { loadReviews, renderDeliveryTime, renderReviewBox } from './features/reviews.js';
 import { renderPayMeansHint } from './features/pay-means.js';
@@ -137,6 +138,10 @@ async function init() {
   // también si la tienda ya estaba abierta en esa pestaña (solo cambia el fragmento).
   await handleAccountLink();
   window.addEventListener('hashchange', () => void handleAccountLink());
+  // Al recargar en /#mi-perfil, la tienda abre como siempre con la presentación (pedido del
+  // dueño): solo se limpia la dirección; el perfil se abre desde el ícono de la cuenta.
+  if (profilePageRequested())
+    history.replaceState(history.state, '', location.pathname + location.search);
 
   // TAY RADAR empieza o termina con la tienda abierta: precios y avisos del servidor al día.
   watchPromoChanges(async () => {

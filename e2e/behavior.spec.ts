@@ -833,8 +833,9 @@ test.describe('estado de la tienda y soporte', () => {
     await page.locator('[data-provider="facebook"]').click();
     await expect(page.locator('#accountName')).toHaveText(HANDLE);
     await product(page, '520 + 52 Diamantes').locator('.fav-btn').click();
+    // Con sesión, el ícono de la cuenta abre «Mi perfil»; sus accesos son los del menú.
     await page.locator('#accountBtn').click();
-    await page.locator('#menuFavorites').click();
+    await page.locator('#profilePage .pf-list button', { hasText: 'Mis favoritos' }).click();
     await expect(page.locator('#favoritesModal')).toBeVisible();
     await expect(page.locator('#favoritesList')).toContainText('520 + 52 Diamantes');
     await expect(page.locator('#favoritesList [data-fav-op="remove"]')).toHaveCSS(
@@ -2012,8 +2013,9 @@ test.describe('panel de administración', () => {
 
     // Solo el dueño ve el acceso a su panel en el menú de cuenta.
     await page.locator('#accountBtn').click();
-    await expect(page.locator('#menuAdmin')).toBeVisible();
-    await page.locator('#menuAdmin').click();
+    await expect(page.locator('#profilePage')).toBeVisible();
+    await expect(page.locator('#pfAdmin')).toBeVisible();
+    await page.locator('#pfAdmin').click();
     await page.waitForURL((url) => url.pathname === ADMIN_PATH);
     // Volver al panel exige autenticarse otra vez (Google + código).
     await expect(page.locator('#admLogin')).toBeVisible();
@@ -2218,9 +2220,10 @@ test.describe('mi perfil y foto', () => {
     await expect(page.locator('#accountName')).toHaveText(HANDLE);
   }
   async function openMyProfile(page: Page) {
+    // Con sesión, el ícono de la cuenta abre la página «Mi perfil» (no una ventana encima).
     await page.locator('#accountBtn').click();
-    await page.locator('#menuMyProfile').click();
-    await expect(page.locator('#myProfileModal')).toBeVisible();
+    await expect(page.locator('#profilePage')).toBeVisible();
+    await expect(page.locator('#app > main')).toBeHidden();
   }
   const png = async () => {
     const { default: sharp } = await import('sharp');
@@ -2263,8 +2266,79 @@ test.describe('mi perfil y foto', () => {
     await expect(page.locator('#mpStatus')).toContainText('No pudimos leer ese archivo');
   });
 
+  test('la página «Mi perfil» vuelve a la tienda con su botón, con Atrás y con Escape', async ({
+    page,
+  }) => {
+    await signIn(page);
+    // Abrir y cerrar con clics del propio navegador (sin que Playwright desplace la página para
+    // mostrar el botón): la tienda vuelve exactamente donde estaba.
+    await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }));
+    const before = await page.evaluate(() => Math.round(window.scrollY));
+    expect(before).toBeGreaterThan(800);
+    await page.evaluate(() => document.getElementById('accountBtn')?.click());
+    await expect(page.locator('#profilePage')).toBeVisible();
+    await expect(page.locator('#app > main')).toBeHidden();
+    await expect(page).toHaveURL(/#mi-perfil$/);
+    await expect(page.locator('.header')).toBeVisible();
+    await expect(page.locator('#pfTitle')).toBeFocused();
+    // Accesos: los mismos del menú de la cuenta; el panel solo para el dueño.
+    await expect(page.locator('#profilePage .pf-list button:visible')).toHaveText([
+      'Mi pedido',
+      'Historial de compras',
+      'Mis favoritos',
+      'Nueva compra',
+      'Cambiar nombre de usuario',
+      'Cerrar sesión',
+    ]);
+    await expect(page.locator('#pfAdmin')).toBeHidden();
+    await page.evaluate(() => document.getElementById('pfBack')?.click());
+    await expect(page.locator('#profilePage')).toBeHidden();
+    await expect(page.locator('#app > main')).toBeVisible();
+    await expect(page).not.toHaveURL(/#mi-perfil/);
+    expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(before);
+
+    await openMyProfile(page);
+    await page.goBack();
+    await expect(page.locator('#profilePage')).toBeHidden();
+    await openMyProfile(page);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#profilePage')).toBeHidden();
+
+    // «Historial de compras» desde el perfil abre el historial de la tienda.
+    await openMyProfile(page);
+    await page.locator('#profilePage .pf-list button', { hasText: 'Historial' }).click();
+    await expect(page.locator('#historyModal')).toBeVisible();
+  });
+
+  test('en el celular la página es compacta y no queda una capa encima de la tienda', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page);
+    await openMyProfile(page);
+    // Es parte de la página (no una ventana fija encima) y su tarjeta cabe en la pantalla.
+    const position = await page
+      .locator('#profilePage')
+      .evaluate((el) => getComputedStyle(el).position);
+    expect(position).not.toBe('fixed');
+    const card = await page.locator('#profilePage .pf-card').boundingBox();
+    expect(card!.height).toBeLessThan(140);
+    const stats = await page.locator('#profilePage .pf-stats').boundingBox();
+    expect(stats!.y + stats!.height).toBeLessThan(844);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
+
   test('un video corto se guarda como foto animada', async ({ page }) => {
     await signIn(page);
+    // El video de prueba se graba en el propio navegador con MediaRecorder. La WebKit de
+    // Playwright en Linux no lo trae (Safari sí): ahí se omite y se cubre en Chromium y Firefox.
+    test.skip(
+      !(await page.evaluate(() => 'MediaRecorder' in window)),
+      'Este navegador de pruebas no puede grabar el video de ejemplo (sin MediaRecorder).',
+    );
     // Video WebM de 1 s grabado en el propio navegador (colores que cambian).
     const webm = await page.evaluate(async () => {
       const canvas = document.createElement('canvas');

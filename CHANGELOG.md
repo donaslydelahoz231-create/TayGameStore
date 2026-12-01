@@ -5,6 +5,21 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### «Mi perfil» como página propia de la tienda (2026-12-01)
+
+- **Pedido del dueño**: «al presionar el ícono del perfil me lleva a otra pestaña, pero no quiero que
+  cubra excesivamente en los dispositivos móviles; como el perfil de usuarios de otras tiendas, pero
+  no igual». Eligió «Página aparte de perfil».
+- **Cambio**: con sesión, tocar el ícono de la cuenta abre la página «Mi perfil» dentro de la tienda
+  (ya no una ventana encima): la cabecera sigue a la vista, «Volver a la tienda», Escape o el botón
+  Atrás del celular la cierran y la tienda vuelve donde estaba. Una columna compacta: tarjeta con la
+  foto (botón de cámara para cambiarla), el nombre de usuario y el ID para copiar; pedidos,
+  entregados y miembro desde; privacidad; correo y forma de entrar; cuentas vinculadas; y los
+  accesos (Mi pedido, Historial, Favoritos, Nueva compra, Cambiar nombre, Cerrar sesión). Sin sesión,
+  el ícono sigue igual.
+- **Pruebas**: la del video grabado con `MediaRecorder` se omite donde el navegador de pruebas no lo
+  trae (WebKit de Playwright en Linux).
+
 ### «Mi perfil» con foto (también GIF, animada o video) y perfil público o privado (2026-12-01)
 
 - **Pedido del dueño**: «que pueda entrar en el perfil del usuario cuando esté logueado con Gmail,

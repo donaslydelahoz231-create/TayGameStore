@@ -12,6 +12,13 @@ Código: `src/server/services/avatar-image.ts` (procesar la foto),
 Pruebas: `tests/unit/avatar-image.test.ts`, `tests/integration/profile-photo.test.ts`,
 `tests/integration/reviews.test.ts` y `e2e/behavior.spec.ts` («mi perfil y foto»).
 
+## Dónde está
+
+Con la sesión iniciada, el ícono de la cuenta (cabecera) abre la página «Mi perfil» dentro de la
+tienda (`#mi-perfil`): la cabecera sigue visible y «Volver a la tienda», Escape o el botón Atrás la
+cierran. Al recargar en `/#mi-perfil`, la tienda abre como siempre con la presentación. Sin sesión,
+el ícono abre el menú o el acceso, como antes.
+
 ## Decisiones del dueño
 
 | Pregunta | Decisión |
@@ -20,6 +27,7 @@ Pruebas: `tests/unit/avatar-image.test.ts`, `tests/integration/profile-photo.tes
 | Correo en el perfil | Oculto (`a•••@dominio`) con el botón «Mostrar» |
 | Dónde se ve un perfil público | Su enlace `/perfil/<nombre>` y junto a sus reseñas |
 | Visibilidad al inicio | Pública; el cliente la cambia a privada cuando quiera |
+| Cómo se abre el perfil | Página propia de la tienda, compacta (no una ventana encima) |
 | Perfil privado | Solo lo ven el cliente y el dueño de la tienda (panel) |
 
 ## Qué ve cada quien

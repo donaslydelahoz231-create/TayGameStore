@@ -5,7 +5,7 @@ import { renderAll } from '../render.js';
 import { state } from '../state.js';
 import { closeMenus, modal, toast } from '../ui.js';
 import { revealStore } from './entry.js';
-import { loadProfileDetails, renderAvatars } from './my-profile.js';
+import { loadProfileDetails, refreshProfilePage, renderAvatars } from './my-profile.js';
 
 // Cuenta del cliente: Google o Facebook (OIDC/OAuth), correo y contraseña (password-auth.js) o
 // invitado.
@@ -265,6 +265,7 @@ export async function saveProfile(e) {
     const j = await api('/api/profile', { method: 'PATCH', body: { handle } });
     state.profile = j.profile;
     if (state.profileDetails) state.profileDetails.handle = j.profile.handle;
+    refreshProfilePage();
     modal('profileModal', false);
     renderHeader();
     renderAccount();
