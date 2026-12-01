@@ -61,7 +61,9 @@ export interface AuditInput {
     | 'review'
     | 'user'
     | 'session'
-    | 'webhook';
+    | 'webhook'
+    /** Correos de cuenta (activar, restablecer): `entityId` es una huella del correo, no el correo. */
+    | 'account_mail';
   entityId: string;
   action: string;
   fromStatus?: string | null | undefined;

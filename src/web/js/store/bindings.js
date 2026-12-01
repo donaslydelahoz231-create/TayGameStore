@@ -42,6 +42,7 @@ import { copyTrackLink, lookupOrder } from './features/order-access.js';
 import { finderSearch, onPlayerUidInput, resetPlayer, verifyPlayer } from './features/player.js';
 import { closeSearch, openSearch, search } from './features/search.js';
 import { hideOrderSent } from './features/order-sent.js';
+import { bindPasswordAuth } from './features/password-auth.js';
 import {
   onPayInfoClick,
   onWhatsAppSend,
@@ -171,6 +172,7 @@ function bindEntryAndAccount() {
     if (state.session || state.profile) openAccountMenu();
     else modal('loginModal', true);
   };
+  bindPasswordAuth();
   $('guestBtn').onclick = () => {
     state.session = null;
     modal('loginModal', false);

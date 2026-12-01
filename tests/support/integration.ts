@@ -130,6 +130,8 @@ export async function createHarness(
     events?: boolean;
     sheets?: OrderSheetLog;
     ownerWhatsApp?: boolean;
+    /** `false`: sin correo configurado (como producción antes de poner el SMTP). */
+    mailer?: boolean;
   } = {},
 ): Promise<Harness> {
   const url = testAppDatabaseUrl() ?? testDatabaseUrl();
@@ -170,7 +172,7 @@ export async function createHarness(
     googleClient: google,
     socialClients: { facebook },
     playerVerifier: options.playerVerifier === false ? undefined : verifier,
-    mailer,
+    mailer: options.mailer === false ? undefined : mailer,
     eventSink: options.events ? events : undefined,
     ownerWhatsApp: options.ownerWhatsApp ? ownerWhatsApp : undefined,
     orderSheet: options.sheets,

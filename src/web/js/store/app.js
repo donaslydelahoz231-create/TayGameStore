@@ -17,6 +17,7 @@ import { scheduleReceiptImage } from './features/invoice-export.js';
 import { navObserver } from './features/nav.js';
 import { isFinalOrderStatus, loadOrder, startPolling, syncOrder } from './features/orders.js';
 import { consumeAccessFragment, renderTrackAccess } from './features/order-access.js';
+import { handleAccountLink } from './features/password-auth.js';
 import { renderPins } from './features/pins.js';
 import { loadReviews, renderDeliveryTime, renderReviewBox } from './features/reviews.js';
 import { renderPayMeansHint } from './features/pay-means.js';
@@ -130,6 +131,10 @@ async function init() {
     loadReviews(),
   ]);
   renderAll();
+  // Enlaces del correo de la cuenta (#verificar=… o #restablecer=…), ya con la sesión cargada;
+  // también si la tienda ya estaba abierta en esa pestaña (solo cambia el fragmento).
+  await handleAccountLink();
+  window.addEventListener('hashchange', () => void handleAccountLink());
 
   // TAY RADAR empieza o termina con la tienda abierta: precios y avisos del servidor al día.
   watchPromoChanges(async () => {

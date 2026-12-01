@@ -98,6 +98,15 @@ class SlowMailer implements Mailer {
 }
 const loadSheet = slowMs || sheetWritesPerMinute ? new LoadSheet() : undefined;
 const slowMailer = slowMs ? new SlowMailer() : undefined;
+/** Correo simulado: guarda lo enviado (los enlaces de activar y restablecer la cuenta). */
+class CaptureMailer implements Mailer {
+  readonly channel = 'email' as const;
+  readonly sent: MailMessage[] = [];
+  async send(message: MailMessage) {
+    this.sent.push(message);
+  }
+}
+const captureMailer = slowMailer ? undefined : new CaptureMailer();
 await database.db.insert(products).values(EXAMPLE_FREEFIRE_PRODUCTS);
 const [operator] = await database.db
   .insert(users)
@@ -167,9 +176,20 @@ const { app, deps } = await buildAppWithDeps({
   playerVerifier: new FakePlayerVerifier(),
   socialClients: social,
   orderSheet: loadSheet,
-  mailer: slowMailer,
+  mailer: slowMailer ?? captureMailer,
 });
 if (!deps) throw new Error('sin dependencias');
+
+/** Correos de cuenta que «recibió» una dirección (solo asunto y texto, el más reciente al final). */
+app.get('/__e2e__/mails', async (request) => {
+  const { to } = request.query as { to?: string };
+  const sent = captureMailer?.sent ?? [];
+  return {
+    mails: sent
+      .filter((m) => !to || m.to.includes(to))
+      .map((m) => ({ subject: m.subject, text: m.text })),
+  };
+});
 
 /** Textos que recibió el WhatsApp simulado del dueño (el más reciente al final). */
 app.get('/__e2e__/owner-whatsapp', async () => ({ sent: ownerWhatsApp.sent }));

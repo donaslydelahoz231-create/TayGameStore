@@ -24,6 +24,18 @@ import {
 import { audit, type ServiceDeps } from '../../services/context.js';
 import { loginAdminPassword, setupAdminPassword } from '../../services/admin-password.js';
 import {
+  forgotSchema,
+  loginCustomerPassword,
+  loginSchema,
+  registerCustomer,
+  registerSchema,
+  requestPasswordReset,
+  resetCustomerPassword,
+  resetSchema,
+  verifyCustomerEmail,
+  verifySchema,
+} from '../../services/customer-accounts.js';
+import {
   countTrustedDevices,
   forgetTrustedDevices,
   isTrustedDevice,
@@ -346,6 +358,94 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
       },
     );
   }
+
+  // ── Correo o usuario y contraseña (solo clientes) ─────────────────────────
+  // Pedido del dueño (2026-12-01). Nunca abre el panel: la sesión es siempre de cliente. Las
+  // respuestas de registro y «¿Olvidaste tu contraseña?» son iguales exista o no la cuenta.
+
+  const startCustomerSession = async (
+    deps: ServiceDeps,
+    request: FastifyRequest,
+    reply: FastifyReply,
+    userId: string,
+  ) => {
+    if (request.auth.session) await revokeSession(deps, request.auth.session.id);
+    const session = await createSession(deps, userId, {
+      isAdmin: false,
+      ipHash: request.auth.ipHash,
+      userAgent: request.headers['user-agent'],
+    });
+    setCookie(deps.config, reply, SESSION_COOKIE, session.token, session.maxAgeSeconds);
+  };
+
+  app.post(
+    '/api/auth/password/register',
+    { config: { rateLimit: RATE_LIMITS.mfa } },
+    async (request, reply) => {
+      const deps = requireDeps(options.deps);
+      await registerCustomer(
+        deps,
+        registerSchema.parse(request.body),
+        actorOf(request, 'customer'),
+      );
+      reply.header('cache-control', 'no-store');
+      return { ok: true };
+    },
+  );
+
+  app.post(
+    '/api/auth/password/verify',
+    { config: { rateLimit: RATE_LIMITS.mfa } },
+    async (request, reply) => {
+      const deps = requireDeps(options.deps);
+      const { token } = verifySchema.parse(request.body);
+      const user = await verifyCustomerEmail(deps, token, actorOf(request, 'customer'));
+      await startCustomerSession(deps, request, reply, user.id);
+      return { ok: true };
+    },
+  );
+
+  app.post(
+    '/api/auth/password/login',
+    { config: { rateLimit: RATE_LIMITS.auth } },
+    async (request, reply) => {
+      const deps = requireDeps(options.deps);
+      const user = await loginCustomerPassword(
+        deps,
+        loginSchema.parse(request.body),
+        actorOf(request, 'customer'),
+      );
+      await startCustomerSession(deps, request, reply, user.id);
+      return { ok: true };
+    },
+  );
+
+  app.post(
+    '/api/auth/password/forgot',
+    { config: { rateLimit: RATE_LIMITS.mfa } },
+    async (request, reply) => {
+      const deps = requireDeps(options.deps);
+      const { email } = forgotSchema.parse(request.body);
+      await requestPasswordReset(deps, email, actorOf(request, 'customer'));
+      reply.header('cache-control', 'no-store');
+      return { ok: true };
+    },
+  );
+
+  app.post(
+    '/api/auth/password/reset',
+    { config: { rateLimit: RATE_LIMITS.mfa } },
+    async (request, reply) => {
+      const deps = requireDeps(options.deps);
+      const user = await resetCustomerPassword(
+        deps,
+        resetSchema.parse(request.body),
+        actorOf(request, 'customer'),
+      );
+      await startCustomerSession(deps, request, reply, user.id);
+      return { ok: true };
+    },
+  );
 
   // ── Huella o llave de acceso del administrador (passkeys) ──────────────────
   // Nunca para clientes. Activación con ADMIN_SETUP_CODE; entrar cuenta como doble factor.

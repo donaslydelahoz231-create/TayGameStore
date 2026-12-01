@@ -135,8 +135,13 @@ export function updateOAuthUI() {
       if (badge) badge.hidden = !(ok && last === prov);
     }
   }
-  // Ningún proveedor disponible: el invitado pasa a ser la opción principal y se dice por qué.
-  const solo = known && available === 0;
+  // Correo o usuario y contraseña: solo si el servidor tiene el correo configurado (activar la
+  // cuenta y «¿Olvidaste tu contraseña?» llegan por correo).
+  const password = !!auth.password && !state.previewOnly;
+  const passwordBox = $('authPassword');
+  if (passwordBox) passwordBox.hidden = !password;
+  // Ningún acceso disponible: el invitado pasa a ser la opción principal y se dice por qué.
+  const solo = known && available === 0 && !password;
   document.querySelector('#loginModal .auth-box')?.classList.toggle('solo-invitado', solo);
   const note = $('authUnavailable');
   if (note) note.hidden = !solo;

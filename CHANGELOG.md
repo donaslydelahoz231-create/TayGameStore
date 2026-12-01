@@ -5,6 +5,20 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### Entrar con correo o usuario y contraseña, y «¿Olvidaste tu contraseña?» (2026-12-01)
+
+- **Pedido del dueño**: «aparte de Gmail y Facebook, que abajo esté para ingresar usuario o correo
+  y contraseña y también la opción de olvidé mi contraseña», «no quiero que esté vulnerable».
+- **Tienda**: debajo de Google y Facebook, «Correo o usuario», «Contraseña», «Entrar»,
+  «¿Olvidaste tu contraseña?» y «Crear cuenta». La cuenta se activa con un enlace al correo.
+  Solo aparece con el correo configurado (`SMTP_*` en Render; guía en
+  `docs/cuentas-con-contrasena.md`).
+- **Seguridad**: contraseña con scrypt y sal; sin enumeración de cuentas; bloqueo tras 5 fallos;
+  enlaces de un solo uso que vencen y viajan en el fragmento `#`; restablecer cierra las sesiones y
+  avisa; máximo 3 correos por hora; nunca abre el panel ni une cuentas por coincidir el correo.
+- **Base de datos**: tabla `account_tokens` y una sola cuenta con contraseña por correo (migración
+  0028, sin cambiar datos existentes). Política de privacidad actualizada.
+
 ### Panel con contraseña y equipo de confianza: el código, una vez por equipo (2026-11-30)
 
 - **Pedido del dueño**: «si es de admin no quiero que me pidas huella dactilar o un código

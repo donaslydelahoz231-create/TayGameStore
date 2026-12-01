@@ -415,7 +415,8 @@ test('páginas legales: accesibles, sin desbordes y enlazadas desde la aceptaci�
   }
   await page.goto('/');
   await enterAsGuest(page);
-  const links = page.locator('label.consent a');
+  // La aceptación del pedido (la de «Crear cuenta», en el acceso, se prueba aparte).
+  const links = page.locator('#factura label.consent a');
   await expect(links).toHaveCount(2);
   await expect(links.nth(0)).toHaveAttribute('href', '/terminos.html');
   await expect(links.nth(1)).toHaveAttribute('href', '/privacidad.html');

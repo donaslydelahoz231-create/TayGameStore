@@ -50,6 +50,14 @@
           No recibimos tu contraseña de Google.
         </li>
         <li>
+          <strong>Cuenta con correo y contraseña (si la creas):</strong> nombre, correo y tu
+          contraseña guardada solo como huella cifrada (scrypt con sal): nadie puede leerla, ni
+          nosotros. Para activar la cuenta y para «¿Olvidaste tu contraseña?» te enviamos enlaces de
+          un solo uso que vencen (24 horas y 30 minutos); de ellos solo guardamos su huella. Por
+          seguridad registramos los intentos fallidos de entrar (sin la contraseña) y bloqueamos la
+          cuenta 15 minutos tras 5 fallos.
+        </li>
+        <li>
           <strong>Nombre de usuario:</strong> un alias que te damos al azar al entrar (con cuenta o
           como invitado) y que puedes cambiar en «Cuenta». Guardamos el alias, cuándo se creó,
           cuándo y cuántas veces lo cambiaste y si eres invitado o tienes cuenta. No uses tu nombre
@@ -118,8 +126,8 @@
         </li>
         <li>Google: inicio de sesión, si eliges usarlo.</li>
         <li>
-          El servicio de correo con el que enviamos los avisos de tu pedido (por ejemplo Gmail de
-          Google), que recibe tu dirección y el contenido del aviso.
+          El servicio de correo con el que enviamos los avisos de tu pedido y los enlaces de tu
+          cuenta (por ejemplo Gmail de Google), que recibe tu dirección y el contenido del correo.
         </li>
         <li>Render: alojamiento del sitio, que entrega las páginas a través de Cloudflare.</li>
         <li>Neon: base de datos (PostgreSQL) donde se guardan los pedidos.</li>

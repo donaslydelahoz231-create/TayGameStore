@@ -94,7 +94,10 @@ export const users = pgTable(
     mfaEnabledAt: timestamp('mfa_enabled_at', { withTimezone: true }),
     /** Último paso TOTP (30 s) aceptado: ese código y los anteriores ya no sirven. */
     mfaTotpLastStep: bigint('mfa_totp_last_step', { mode: 'number' }),
-    /** Solo administradores: contraseña con scrypt (`scrypt$N$r$p$sal$hash`); nunca en claro. */
+    /**
+     * Contraseña con scrypt (`scrypt$N$r$p$sal$hash`); nunca en claro. Del dueño (panel) o de un
+     * cliente que entra con correo o usuario y contraseña (pedido del dueño, 2026-12-01).
+     */
     passwordHash: text('password_hash'),
     passwordChangedAt: timestamp('password_changed_at', { withTimezone: true }),
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
@@ -104,8 +107,37 @@ export const users = pgTable(
   (t) => [
     uniqueIndex('users_google_sub_key').on(t.googleSub),
     index('users_email_idx').on(t.email),
+    // Una sola cuenta de cliente con contraseña por correo (el correo se guarda en minúsculas).
+    uniqueIndex('users_customer_password_email_key')
+      .on(t.email)
+      .where(sql`role = 'customer' and password_hash is not null`),
     check('users_role_check', inList('role', ['customer', 'admin'])),
     check('users_status_check', inList('status', ['active', 'disabled'])),
+  ],
+);
+
+/**
+ * Enlaces de un solo uso de las cuentas con contraseña: activar la cuenta (24 h) y restablecer la
+ * contraseña (30 min). Solo se guarda el hash del token; el token viaja en el correo, en el
+ * fragmento (#) del enlace, que el navegador no envía al servidor ni a los registros.
+ */
+export const accountTokens = pgTable(
+  'account_tokens',
+  {
+    id: id(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    purpose: text('purpose').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('account_tokens_token_hash_key').on(t.tokenHash),
+    index('account_tokens_user_idx').on(t.userId, t.purpose),
+    check('account_tokens_purpose_check', inList('purpose', ['verify_email', 'reset_password'])),
   ],
 );
 

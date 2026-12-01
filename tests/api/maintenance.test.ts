@@ -83,7 +83,8 @@ describe('GET /api/config', () => {
       paymentsMode: null,
       // Cada método por su lado: sin Mercado Pago ni Nequi configurados, ninguno disponible.
       paymentMethods: { mercadopago: false, nequiManual: false, nequiPush: false },
-      auth: { google: false, facebook: false },
+      // Sin correo configurado no hay acceso con contraseña (activar y restablecer van por correo).
+      auth: { google: false, facebook: false, password: false },
       playerLookup: false,
       // Sin proveedor de consulta, el cliente confirma su propio ID (valor por defecto).
       playerVerification: 'customer',

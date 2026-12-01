@@ -289,6 +289,7 @@ describe('vinculación de cuentas', () => {
     const config = (await inject({ method: 'GET', url: '/api/config' })).json<{
       auth: Record<string, boolean>;
     }>();
-    expect(config.auth).toEqual({ google: true, facebook: true });
+    // Con correo (de prueba) configurado, también entrar con correo y contraseña.
+    expect(config.auth).toEqual({ google: true, facebook: true, password: true });
   });
 });

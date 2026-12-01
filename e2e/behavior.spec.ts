@@ -87,7 +87,7 @@ test.describe('entrada y acceso', () => {
     await expect(page.locator('.id-help ol')).toContainText('Toca tu avatar');
   });
 
-  test('el acceso solo ofrece métodos reales: sin formulario de contraseña ni redes sin soporte', async ({
+  test('el acceso solo ofrece métodos reales: correo y contraseña solo con correo configurado', async ({
     page,
   }) => {
     await page.goto('/');
@@ -95,7 +95,8 @@ test.describe('entrada y acceso', () => {
     // La transición «Abriendo TayGameStore…» tapa el acceso hasta que se desvanece: los clics
     // forzados de abajo deben llegar al acceso, como los de una persona que ya lo ve.
     await expect(page.locator('#tgsIntro')).toBeHidden();
-    await expect(page.locator('#loginModal input[type="password"]')).toHaveCount(0);
+    // El servidor de pruebas tiene correo (simulado): se ofrece entrar con correo y contraseña.
+    await expect(page.locator('#authPassword')).toBeVisible();
     await expect(page.locator('#loginModal .oauth-btn')).toHaveCount(2);
     await expect(page.locator('[data-provider="vk"]')).toHaveCount(0);
     // Discord se retiró a pedido del dueño.
@@ -251,6 +252,93 @@ test.describe('entrada y acceso', () => {
     await expect(page.locator('[data-provider="facebook"]')).toHaveAttribute(
       'aria-disabled',
       'false',
+    );
+  });
+
+  type Me = { authenticated: boolean };
+  test('sin correo configurado en el servidor no se ofrece la contraseña', async ({ page }) => {
+    await page.route('**/api/config', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { auth: Record<string, boolean> };
+      await route.fulfill({ response, json: { ...body, auth: { ...body.auth, password: false } } });
+    });
+    await page.goto('/');
+    await page.locator('#enterStoreBtn').click();
+    await expect(page.locator('#tgsIntro')).toBeHidden();
+    await expect(page.locator('#facebookState')).toHaveText('Disponible');
+    await expect(page.locator('#authPassword')).toBeHidden();
+    await expect(page.locator('#loginModal input[type="password"]:visible')).toHaveCount(0);
+  });
+
+  test('cuenta con correo y contraseña: crear, activar con el enlace, entrar y restablecer', async ({
+    page,
+  }, testInfo) => {
+    const email = `cuenta-${testInfo.project.name}-${Date.now()}@example.com`;
+    const mailLink = async (kind: 'verificar' | 'restablecer') => {
+      const res = await page.request.get(`/__e2e__/mails?to=${encodeURIComponent(email)}`);
+      const { mails } = (await res.json()) as { mails: { text: string }[] };
+      return new RegExp(`#${kind}=([A-Za-z0-9_-]+)`).exec(mails.at(-1)?.text ?? '')?.[1] ?? '';
+    };
+    await page.goto('/');
+    await page.locator('#enterStoreBtn').click();
+    await expect(page.locator('#tgsIntro')).toBeHidden();
+    // Crear cuenta: la respuesta no dice si el correo ya existía; el enlace llega al correo.
+    await page.locator('#pwLoginForm [data-pw-view="register"]').click();
+    await page.locator('#pwRegName').fill('Cliente Ficticio');
+    await page.locator('#pwRegEmail').fill(email);
+    await page.locator('#pwRegPassword').fill('Frase-larga-del-cliente-1');
+    await page.locator('#pwRegPassword2').fill('Frase-larga-del-cliente-1');
+    await page.locator('#pwRegTerms').check();
+    await page.locator('#pwRegisterForm button[type="submit"]').click();
+    await expect(page.locator('#pwMsg')).toContainText('Te enviamos un enlace');
+    const verify = await mailLink('verificar');
+    expect(verify).toMatch(/^[A-Za-z0-9_-]{40,}$/);
+
+    // El enlace del correo activa la cuenta y entra; el token no queda en la barra.
+    await page.goto(`/#verificar=${verify}`);
+    await expect(page.locator('#toastStack')).toContainText('Cuenta activada');
+    await expect(page).not.toHaveURL(/verificar=/);
+    await expect(page.locator('#accountBtn')).toBeVisible();
+    expect(((await (await page.request.get('/api/auth/me')).json()) as Me).authenticated).toBe(
+      true,
+    );
+
+    // Salir y volver a entrar con correo y contraseña; una contraseña mala da un mensaje genérico.
+    await page.request.post('/api/auth/logout', { headers: { 'x-tgs-csrf': '1' } });
+    await page.goto('/');
+    await page.locator('#enterStoreBtn').click();
+    await expect(page.locator('#tgsIntro')).toBeHidden();
+    await page.locator('#pwIdentifier').fill(email);
+    await page.locator('#pwPassword').fill('no-es-la-contraseña');
+    await page.locator('#pwLoginForm button[type="submit"]').click();
+    await expect(page.locator('#pwMsg')).toHaveText('Correo, usuario o contraseña incorrectos.');
+    await page.locator('#pwPassword').fill('Frase-larga-del-cliente-1');
+    await page.locator('[data-eye="pwPassword"]').click();
+    await expect(page.locator('#pwPassword')).toHaveAttribute('type', 'text');
+    await page.locator('#pwLoginForm button[type="submit"]').click();
+    await expect(page.locator('#toastStack')).toContainText('Acceso completado');
+    await expect(page.locator('#loginModal')).toBeHidden();
+
+    // «¿Olvidaste tu contraseña?»: el enlace abre el paso para elegir una nueva y entra.
+    await page.request.post('/api/auth/logout', { headers: { 'x-tgs-csrf': '1' } });
+    await page.goto('/');
+    await page.locator('#enterStoreBtn').click();
+    await expect(page.locator('#tgsIntro')).toBeHidden();
+    await page.locator('#pwLoginForm [data-pw-view="forgot"]').click();
+    await page.locator('#pwForgotEmail').fill(email);
+    await page.locator('#pwForgotForm button[type="submit"]').click();
+    await expect(page.locator('#pwMsg')).toContainText('Si hay una cuenta con ese correo');
+    const reset = await mailLink('restablecer');
+    expect(reset).toMatch(/^[A-Za-z0-9_-]{40,}$/);
+    await page.goto(`/#restablecer=${reset}`);
+    await expect(page.locator('#pwResetForm')).toBeVisible();
+    await expect(page).not.toHaveURL(/restablecer=/);
+    await page.locator('#pwNew').fill('Otra-frase-del-cliente-2');
+    await page.locator('#pwNew2').fill('Otra-frase-del-cliente-2');
+    await page.locator('#pwResetForm button[type="submit"]').click();
+    await expect(page.locator('#toastStack')).toContainText('Contraseña cambiada');
+    expect(((await (await page.request.get('/api/auth/me')).json()) as Me).authenticated).toBe(
+      true,
     );
   });
 
@@ -2130,8 +2218,13 @@ test.describe('acceso a la cuenta', () => {
     await expect(page.locator('[data-provider="google"]')).toHaveAttribute('data-state', 'off');
     await page.keyboard.press('Tab');
     await expect(page.locator('[data-provider="facebook"]')).toBeFocused();
+    // Después de las redes, entrar con correo o usuario y contraseña (servidor con correo).
     await page.keyboard.press('Tab');
-    await expect(page.locator('#guestBtn')).toBeFocused();
+    await expect(page.locator('#pwIdentifier')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#pwPassword')).toBeFocused();
+    // El invitado sigue en la ventana; tras él, cerrar.
+    await page.locator('#guestBtn').focus();
     await page.keyboard.press('Tab');
     await expect(page.locator('#loginModal .auth-close')).toBeFocused();
     // El foco no se escapa a la tienda de detrás.

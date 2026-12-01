@@ -1,0 +1,104 @@
+/* ── Entrar con correo o usuario y contraseña (pedido del dueño, 2026-12-01; password-auth.js) ──
+ * Debajo de Google y Facebook, dentro de la misma ventana de acceso. Solo aparece si el servidor
+ * tiene el correo configurado (activar la cuenta y «¿Olvidaste tu contraseña?» llegan por correo).
+ */
+#loginModal .auth-form {
+  display: grid;
+  gap: 4px;
+}
+#loginModal .auth-form[hidden] {
+  display: none;
+}
+#loginModal .auth-form label {
+  margin: 8px 0 4px;
+}
+/* 16 px: el iPhone no acerca la página al tocar el campo. */
+#loginModal .auth-form input:not([type='checkbox']) {
+  min-height: var(--ctl-md, 44px);
+  font-size: 16px;
+}
+#loginModal .auth-form-title {
+  margin: 0 0 2px;
+  color: var(--ink);
+  font-size: 1rem;
+}
+#loginModal .auth-help {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+#loginModal .auth-pass {
+  position: relative;
+}
+#loginModal .auth-pass input {
+  padding-right: 76px;
+}
+#loginModal .auth-eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  min-width: 62px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(139, 61, 255, 0.12);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+#loginModal .auth-consent {
+  margin: 10px 0 2px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+#loginModal .auth-submit {
+  justify-content: center;
+  min-height: var(--ctl-md, 44px);
+  margin-top: 10px;
+  font-weight: 800;
+}
+#loginModal .auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin-top: 8px;
+}
+#loginModal .auth-link {
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--cyan, #37d6ff);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+#loginModal .auth-msg:empty {
+  display: none;
+}
+#loginModal .auth-msg {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+#loginModal .auth-msg[data-tone='good'] {
+  border-color: rgba(46, 229, 157, 0.35);
+  background: rgba(46, 229, 157, 0.08);
+}
+#loginModal .auth-msg[data-tone='bad'] {
+  border-color: rgba(255, 93, 122, 0.4);
+  background: rgba(255, 93, 122, 0.08);
+}

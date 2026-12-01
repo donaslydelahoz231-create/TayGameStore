@@ -9,6 +9,8 @@ export interface ConfigRoutesOptions {
   socialAvailable: { facebook: boolean };
   playerLookupAvailable: boolean;
   emailUpdatesAvailable: boolean;
+  /** Entrar con correo o usuario y contraseña (requiere el correo SMTP configurado). */
+  passwordAvailable: boolean;
   now: () => Date;
 }
 
@@ -40,7 +42,11 @@ export const configRoutes: FastifyPluginAsync<ConfigRoutesOptions> = async (app,
         nequiManual: config.nequi.manual !== undefined,
         nequiPush: false,
       },
-      auth: { google: options.googleAvailable, ...options.socialAvailable },
+      auth: {
+        google: options.googleAvailable,
+        ...options.socialAvailable,
+        password: options.passwordAvailable,
+      },
       playerLookup: options.playerLookupAvailable,
       /** Sin consulta de proveedor: `customer` (el cliente confirma su ID) u `operator`. */
       playerVerification: config.orders.playerVerification,
