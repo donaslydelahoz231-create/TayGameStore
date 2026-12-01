@@ -67,6 +67,8 @@ const APPROVED_ADMIN_ROUTES = [
   'POST /api/admin/reviews/:id',
   // Baja la propia sesión a cliente ("Ver tienda como cliente"); nunca sube privilegios.
   'POST /api/admin/sesion/cliente',
+  // «Olvidar equipos de confianza»: solo revoca (todos vuelven a pedir el código una vez).
+  'POST /api/admin/trusted-devices/forget',
   'PUT /api/admin/products/:id',
 ];
 

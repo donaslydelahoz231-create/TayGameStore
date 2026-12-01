@@ -20,7 +20,7 @@
         ><button id="admNotify" class="adm-btn ghost" type="button" hidden>
           Activar avisos de pedidos pagados</button
         ><button id="admPasskeyAdd" class="adm-btn ghost" type="button" hidden>
-          Añadir huella de este equipo</button
+          Añadir huella (opcional)</button
         ><button id="admAsCustomer" class="adm-btn ghost" type="button" hidden>
           Ver tienda como cliente</button
         ><button id="admLogout" class="adm-btn ghost" type="button" hidden>Cerrar sesión</button>
@@ -46,18 +46,19 @@
           <div class="adm-actions">
             <button class="adm-btn" type="submit">Entrar</button
             ><button id="admPasskeyLogin" class="adm-btn ghost" type="button">
-              Entrar con huella o llave</button
+              Entrar con huella (opcional)</button
             ><a id="admGoogleLogin" class="adm-btn ghost" href="/auth/google?modo=admin" hidden
               >Entrar con Google</a
             >
           </div>
         </form>
         <p class="adm-note">
-          Después de la contraseña se pide el código de Google Authenticator. La huella o llave ya
-          es de dos pasos.
+          En tu celular o computador de siempre entras solo con el correo y la contraseña. En un
+          equipo nuevo se pide una vez el código de Google Authenticator y ese equipo queda de
+          confianza 30 días. La huella es opcional.
         </p>
         <details id="admFirstTime">
-          <summary>Primera vez: crear mi contraseña y activar mi huella</summary>
+          <summary>Primera vez: crear mi contraseña (la huella es opcional)</summary>
           <p class="adm-note">
             Usa la frase de activación (ADMIN_SETUP_CODE) que está en Render. Solo sirve una vez
             para la contraseña y una vez para la primera huella.
@@ -118,6 +119,10 @@
             maxlength="9"
             autocomplete="one-time-code"
           />
+          <label class="adm-check adm-remember"
+            ><input id="admRememberSetup" type="checkbox" checked /> Recordar este equipo 30 días:
+            aquí no volverá a pedir el código</label
+          >
           <button id="admMfaEnable" class="adm-btn" type="button">Activar</button>
         </div>
         <div id="admRecovery" hidden>
@@ -134,6 +139,10 @@
         <h1>Verificación en dos pasos</h1>
         <label for="admMfaCode">Código de 6 dígitos</label>
         <input id="admMfaCode" inputmode="numeric" maxlength="9" autocomplete="one-time-code" />
+        <label class="adm-check adm-remember"
+          ><input id="admRemember" type="checkbox" checked /> Recordar este equipo 30 días: aquí no
+          volverá a pedir el código</label
+        >
         <button id="admMfaVerifyBtn" class="adm-btn" type="button">Verificar</button>
         <details>
           <summary>Usar un código de recuperación</summary>
@@ -167,6 +176,14 @@
               <button class="adm-btn" type="submit">Cambiar contraseña</button>
             </div>
           </form>
+          <div class="adm-trusted">
+            <p id="admTrustedInfo" class="adm-small">
+              Equipos de confianza: entran sin código durante 30 días.
+            </p>
+            <button id="admForgetDevices" class="adm-btn ghost" type="button">
+              Olvidar equipos de confianza
+            </button>
+          </div>
         </details>
         <nav class="adm-tabs" aria-label="Secciones">
           <button type="button" data-tab="orders" class="active">Pedidos</button>

@@ -22,6 +22,7 @@ import {
   verifySchema,
 } from '../../services/admin.js';
 import { changeAdminPassword, changePasswordSchema } from '../../services/admin-password.js';
+import { forgetTrustedDevices } from '../../services/trusted-devices.js';
 import {
   addInventory,
   addInventorySchema,
@@ -226,6 +227,8 @@ export const adminRoutes: FastifyPluginAsync<AdminRoutesOptions> = async (app, o
     const { deps, actor } = ctx(request);
     const admin = requireAdmin(deps, request);
     await changeAdminPassword(deps, admin, changePasswordSchema.parse(request.body), actor);
+    // Contraseña nueva: los equipos de confianza vuelven a pedir el código una vez.
+    await forgetTrustedDevices(deps, admin.id, actor, 'password_changed');
     return { ok: true };
   });
 

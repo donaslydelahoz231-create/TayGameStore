@@ -398,3 +398,15 @@ label {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Equipo de confianza (pedido del dueño, 2026-11-30): el código se pide una vez por equipo. */
+.adm-remember {
+  margin: 10px 0 12px;
+  line-height: 1.4;
+}
+.adm-trusted {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 16px;
+}

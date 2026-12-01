@@ -24,6 +24,13 @@ import {
 import { audit, type ServiceDeps } from '../../services/context.js';
 import { loginAdminPassword, setupAdminPassword } from '../../services/admin-password.js';
 import {
+  countTrustedDevices,
+  forgetTrustedDevices,
+  isTrustedDevice,
+  trustDevice,
+  TRUSTED_DEVICE_SECONDS,
+} from '../../services/trusted-devices.js';
+import {
   beginAdminPasskeyLogin,
   beginAdminPasskeyRegistration,
   beginAdminPasskeySetup,
@@ -46,6 +53,8 @@ export interface AuthRoutesOptions {
 
 const OAUTH_COOKIE = 'tgs_oauth';
 const PASSKEY_COOKIE = 'tgs_webauthn';
+/** Equipo de confianza del panel: el código de la app se pidió aquí hace menos de 30 días. */
+const TRUSTED_COOKIE = 'tgs_trusted';
 const PASSKEY_COOKIE_SECONDS = 5 * 60;
 
 // Respuestas de WebAuthn tal como las produce el navegador (solo los campos que se usan).
@@ -222,8 +231,18 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
           actorOf(request, purpose === 'admin' ? 'admin' : 'customer'),
         );
         if (request.auth.session) await revokeSession(deps, request.auth.session.id);
+        // Equipo de confianza: el código de la app ya se escribió en este navegador (30 días).
+        const trusted =
+          purpose === 'admin' &&
+          (await isTrustedDevice(
+            deps,
+            user.id,
+            readCookie(deps.config, request, TRUSTED_COOKIE),
+            actorOf(request, 'admin'),
+          ));
         const session = await createSession(deps, user.id, {
           isAdmin: purpose === 'admin',
+          mfaVerified: trusted,
           ipHash: request.auth.ipHash,
           userAgent: request.headers['user-agent'],
         });
@@ -347,7 +366,24 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
     setCookie(deps.config, reply, SESSION_COOKIE, session.token, session.maxAgeSeconds);
   };
 
-  // Contraseña del dueño: primer factor. La sesión queda pendiente del código TOTP del panel.
+  // Tras escribir el código de la app: este navegador queda de confianza 30 días.
+  const rememberDevice = async (
+    deps: ServiceDeps,
+    request: FastifyRequest,
+    reply: FastifyReply,
+    userId: string,
+  ) => {
+    const token = await trustDevice(
+      deps,
+      userId,
+      { ipHash: request.auth.ipHash, userAgent: request.headers['user-agent'] },
+      actorOf(request, 'admin'),
+    );
+    setCookie(deps.config, reply, TRUSTED_COOKIE, token, TRUSTED_DEVICE_SECONDS);
+  };
+
+  // Contraseña del dueño: primer factor. La sesión queda pendiente del código TOTP del panel,
+  // salvo en un equipo de confianza (el código ya se escribió aquí hace menos de 30 días).
   const startPasswordSession = async (
     deps: ServiceDeps,
     request: FastifyRequest,
@@ -382,8 +418,15 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
       const deps = requireDeps(options.deps);
       const body = passwordLoginBody.parse(request.body);
       const admin = await loginAdminPassword(deps, body, actorOf(request, 'admin'));
-      await startPasswordSession(deps, request, reply, admin.id);
-      return { ok: true };
+      const trusted = await isTrustedDevice(
+        deps,
+        admin.id,
+        readCookie(deps.config, request, TRUSTED_COOKIE),
+        actorOf(request, 'admin'),
+      );
+      if (trusted) await startAdminSession(deps, request, reply, admin.id);
+      else await startPasswordSession(deps, request, reply, admin.id);
+      return { ok: true, trusted };
     },
   );
 
@@ -477,7 +520,14 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
       user: { name: user.name ?? user.email ?? 'Cliente', email: user.email },
       linked: options.deps ? await listLinkedProviders(options.deps, user) : [],
       admin: session.isAdmin
-        ? { mfaEnabled: user.mfaEnabled, mfaVerified: session.mfaVerified }
+        ? {
+            mfaEnabled: user.mfaEnabled,
+            mfaVerified: session.mfaVerified,
+            trustedDevices:
+              options.deps && session.mfaVerified
+                ? await countTrustedDevices(options.deps, user.id)
+                : 0,
+          }
         : null,
       // Solo para el dueño (rol admin y en ADMIN_EMAILS), también con sesión de cliente: dónde
       // está su panel. Entrar sigue exigiendo Google + allowlist + TOTP.
@@ -549,7 +599,9 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
     async (request, reply) => {
       const deps = requireDeps(options.deps);
       const user = requireAdmin(deps, request, { mfa: false });
-      const { code } = z.strictObject({ code: totpCode }).parse(request.body);
+      const { code, remember } = z
+        .strictObject({ code: totpCode, remember: z.boolean().optional() })
+        .parse(request.body);
       await assertTotpEnrollmentAllowed(
         deps,
         user,
@@ -567,6 +619,7 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
         token,
         deps.config.sessions.adminTtlMinutes * 60,
       );
+      if (remember !== false) await rememberDevice(deps, request, reply, user.id);
       reply.header('cache-control', 'no-store');
       return { recoveryCodes };
     },
@@ -582,13 +635,15 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
         .strictObject({
           code: totpCode.optional(),
           recoveryCode: z.string().min(10).max(20).optional(),
+          remember: z.boolean().optional(),
         })
         .refine(
           (v) => Boolean(v.code) !== Boolean(v.recoveryCode),
           'Envía un código o un código de recuperación.',
         )
         .parse(request.body);
-      await verifyMfa(deps, user, input, actorOf(request, 'admin'));
+      const { remember, ...proof } = input;
+      await verifyMfa(deps, user, proof, actorOf(request, 'admin'));
       const session = request.auth.session;
       if (!session) throw new AppError('UNAUTHORIZED', 401, 'Debes iniciar sesión.');
       const token = await rotateSession(deps, session.id, { mfaVerifiedAt: deps.now() });
@@ -599,7 +654,26 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
         token,
         deps.config.sessions.adminTtlMinutes * 60,
       );
+      if (remember !== false) await rememberDevice(deps, request, reply, user.id);
       return { ok: true };
+    },
+  );
+
+  // «Olvidar equipos de confianza»: todos vuelven a pedir el código la próxima vez.
+  app.post(
+    '/api/admin/trusted-devices/forget',
+    { config: { rateLimit: RATE_LIMITS.mfa } },
+    async (request, reply) => {
+      const deps = requireDeps(options.deps);
+      const user = requireAdmin(deps, request);
+      const forgotten = await forgetTrustedDevices(
+        deps,
+        user.id,
+        actorOf(request, 'admin'),
+        'manual',
+      );
+      clearCookie(deps.config, reply, TRUSTED_COOKIE);
+      return { ok: true, forgotten };
     },
   );
 };

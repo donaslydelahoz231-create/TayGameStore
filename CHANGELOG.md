@@ -5,6 +5,19 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### Panel con contraseña y equipo de confianza: el código, una vez por equipo (2026-11-30)
+
+- **Pedido del dueño**: «si es de admin no quiero que me pidas huella dactilar o un código
+  demasiado complejo; quiero usuario o correo y contraseña con un método que asegure la
+  privacidad». Elegido: «Contraseña + equipo de confianza».
+- **Equipo de confianza**: al escribir el código de Google Authenticator con «Recordar este equipo
+  30 días» (marcado), ese celular o computador entra después solo con el correo y la contraseña (o
+  Google). Otro equipo pide el código una vez. La huella queda solo como opción.
+- **Seguridad**: la contraseña sigue en scrypt con sal y siempre se pide; del equipo solo se guarda
+  el hash del token (tabla `admin_trusted_devices`) y la cookie es HttpOnly; vence a los 30 días;
+  cambiar la contraseña u «Olvidar equipos de confianza» los revoca todos; cada uso queda en la
+  auditoría.
+
 ### Tu Gmail vuelve a entrar en la tienda; el panel, solo con el correo autorizado (2026-11-30)
 
 - **Pedido del dueño**: «solucióname el error del login que no me registra el inicio de sesión… se

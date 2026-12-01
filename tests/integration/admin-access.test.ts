@@ -132,7 +132,11 @@ describe('acceso del administrador', () => {
     });
     expect(login.statusCode, login.body).toBe(200);
     const cookie = sessionCookie(login);
-    expect((await me(cookie)).admin).toEqual({ mfaEnabled: false, mfaVerified: false });
+    expect((await me(cookie)).admin).toEqual({
+      mfaEnabled: false,
+      mfaVerified: false,
+      trustedDevices: 0,
+    });
     // Solo con la contraseña no se ve ningún dato del panel.
     expect((await orders(cookie)).statusCode).toBe(403);
   });
@@ -273,7 +277,11 @@ describe('acceso del administrador', () => {
       cookies: { tgs_oauth: stateCookie?.value ?? '' },
     });
     const single = sessionCookie(callback);
-    expect((await me(single)).admin).toEqual({ mfaEnabled: false, mfaVerified: false });
+    expect((await me(single)).admin).toEqual({
+      mfaEnabled: false,
+      mfaVerified: false,
+      trustedDevices: 0,
+    });
 
     expect((await post('/api/admin/mfa/setup', {}, single)).statusCode).toBe(403);
     expect((await post('/api/admin/mfa/enable', { code: '123456' }, single)).statusCode).toBe(403);

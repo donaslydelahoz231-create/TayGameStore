@@ -1768,6 +1768,21 @@ test.describe('panel de administración', () => {
     await page.locator('#admRecoveryDone').click();
     await expect(page.locator('#admApp')).toBeVisible();
 
+    // Equipo de confianza (pedido del dueño, 2026-11-30): «Recordar este equipo» venía marcado,
+    // así que en ESTE navegador basta la contraseña para volver a entrar, sin código.
+    await page.locator('#admLogout').click();
+    await page.locator('#admEmail').fill('operador@example.com');
+    await page.locator('#admPassword').fill('Contraseña-del-dueño-e2e-1');
+    await page.locator('#admPasswordForm button[type="submit"]').click();
+    await expect(page.locator('#admApp')).toBeVisible();
+    await expect(page.locator('#admMfaVerify')).toBeHidden();
+    await page.locator('#admSecurity summary').click();
+    await expect(page.locator('#admTrustedInfo')).toContainText('Equipos de confianza: 1');
+    // «Olvidar equipos de confianza»: el próximo acceso vuelve a pedir el código.
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.locator('#admForgetDevices').click();
+    await expect(page.locator('#admMessage')).toContainText('volverán a pedir el código');
+
     // Siguiente acceso: contraseña y luego el código de la app; sin él no hay panel.
     await page.locator('#admLogout').click();
     await page.locator('#admEmail').fill('operador@example.com');
@@ -1786,11 +1801,16 @@ test.describe('panel de administración', () => {
     await page.locator('#admMfaVerifyBtn').click();
     await expect(page.locator('#admMessage')).toContainText('ya se usó');
     await expect(page.locator('#admApp')).toBeHidden();
-    // El siguiente código de la app (dentro de la tolerancia de reloj) sí entra.
+    // El siguiente código de la app (dentro de la tolerancia de reloj) sí entra. Con «Recordar
+    // este equipo» desmarcado, este navegador no queda de confianza.
+    await expect(page.locator('#admRemember')).toBeChecked();
+    await page.locator('#admRemember').uncheck();
     await page.locator('#admMfaCode').fill(totp(secret, Date.now() + 30_000));
     await page.locator('#admMfaVerifyBtn').click();
     await expect(page.locator('#admApp')).toBeVisible();
     expect((await page.request.get('/api/admin/orders')).status()).toBe(200);
+    const cookies = await page.context().cookies();
+    expect(cookies.some((c) => c.name.endsWith('tgs_trusted'))).toBe(false);
   });
 
   test('el dueño activa su huella y entra al panel con ella', async ({ page, browserName }) => {

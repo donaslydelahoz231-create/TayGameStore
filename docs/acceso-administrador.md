@@ -32,9 +32,25 @@ rutas `/api/admin/*` también. La cuenta del dueño es el primer correo de `ADMI
 
 | Método | Pasos | Nivel |
 |---|---|---|
-| **Correo + contraseña** | Contraseña creada por el dueño → código de 6 dígitos de Google Authenticator | Dos pasos |
-| **Huella o llave de acceso** | El dispositivo pide huella, rostro o PIN | Dos pasos (dispositivo + biometría/PIN) |
-| Google | Solo si se configuran `GOOGLE_CLIENT_ID/SECRET` → código de Google Authenticator | Dos pasos |
+| **Correo + contraseña** | Contraseña creada por el dueño → en un equipo nuevo, código de 6 dígitos de Google Authenticator **una vez** (el equipo queda de confianza 30 días) | Dos pasos la primera vez en cada equipo |
+| Huella o llave de acceso (opcional) | El dispositivo pide huella, rostro o PIN | Dos pasos (dispositivo + biometría/PIN) |
+| Google | Solo si se configuran `GOOGLE_CLIENT_ID/SECRET` → en un equipo nuevo, código una vez | Igual que la contraseña |
+
+### Equipo de confianza (pedido del dueño, 2026-11-30)
+
+«No quiero que me pidas huella dactilar o un código demasiado complejo»: el dueño eligió
+«Contraseña + equipo de confianza». Al escribir el código de la app con «Recordar este equipo 30
+días» marcado (viene marcado), ese celular o computador entra después **solo con el correo y la
+contraseña** (o Google) durante 30 días.
+
+- La contraseña siempre se pide; el equipo solo se recuerda después de un código válido.
+- Se guarda solo el hash del token (`admin_trusted_devices`); el token va en una cookie HttpOnly,
+  Secure y `__Host-` (no la lee JavaScript ni otro sitio).
+- Vence a los 30 días, y se revocan todos al **cambiar la contraseña** o con «Olvidar equipos de
+  confianza» (en «Seguridad de mi acceso»). Cada uso queda en la auditoría
+  (`admin.trusted_device_login`).
+- Si alguien roba la contraseña, desde **otro** equipo igual le pide el código: por eso se mantiene
+  el código la primera vez y no se quita del todo.
 
 Los clientes **no** ven nada de esto: compran como invitados o con Google o Facebook
 (los botones de redes se muestran siempre; cada red funciona cuando su credencial está en el
@@ -80,6 +96,9 @@ otro dispositivo.
 
 Pruebas: `tests/integration/admin-access.test.ts` (frase, contraseña, bloqueo, huella,
 repetición, firma alterada, otro dominio, llave clonada, cambio de contraseña),
-`tests/integration/auth.test.ts` y `social.test.ts` (el correo del panel no abre ni vincula
-cuentas de cliente; Google queda en la cuenta del dueño) y
+`tests/integration/trusted-devices.test.ts` (equipo de confianza: solo tras el código, la
+contraseña sigue obligatoria, token inventado, «no recordar», vence a los 30 días, «Olvidar» y
+cambio de contraseña lo revocan),
+`tests/integration/auth.test.ts` y `social.test.ts` (el correo del panel entra a la tienda como
+cliente y sin permisos de panel; la cuenta del panel y la de cliente no se mezclan) y
 `e2e/behavior.spec.ts` (panel: contraseña → código; huella en Chromium con autenticador virtual).

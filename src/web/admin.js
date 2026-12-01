@@ -174,6 +174,7 @@ async function boot() {
   if (!me.authenticated || !me.admin) return show('admLogin');
   // Entrar con huella o llave ya es verificación en dos pasos (dispositivo + huella/PIN).
   if (!me.admin.mfaVerified) return show(me.admin.mfaEnabled ? 'admMfaVerify' : 'admMfaSetup');
+  showTrustedDevices(Number(me.admin.trustedDevices) || 0);
   show('admApp');
   updateNotifyButton();
   await loadOrdersTab();
@@ -347,7 +348,10 @@ $('admMfaEnable').onclick = (e) =>
     const code = digits($('admMfaEnableCode').value);
     if (code.length !== 6) return message('Escribe los 6 dígitos que muestra la app.', 'bad');
     try {
-      const j = await call('/api/admin/mfa/enable', { method: 'POST', body: { code } });
+      const j = await call('/api/admin/mfa/enable', {
+        method: 'POST',
+        body: { code, remember: $('admRememberSetup').checked },
+      });
       $('admRecoveryCodes').textContent = j.recoveryCodes.join('\n');
       $('admRecovery').hidden = false;
       $('admMfaSecretBox').hidden = true;
@@ -371,7 +375,7 @@ $('admMfaVerifyBtn').onclick = (e) =>
     run(async () => {
       await call('/api/admin/mfa/verify', {
         method: 'POST',
-        body: { code: digits($('admMfaCode').value) },
+        body: { code: digits($('admMfaCode').value), remember: $('admRemember').checked },
       });
       await boot();
     }),
@@ -382,11 +386,35 @@ $('admRecoveryBtn').onclick = (e) =>
     run(async () => {
       await call('/api/admin/mfa/verify', {
         method: 'POST',
-        body: { recoveryCode: $('admRecoveryInput').value.trim() },
+        body: {
+          recoveryCode: $('admRecoveryInput').value.trim(),
+          remember: $('admRemember').checked,
+        },
       });
       await boot();
     }, 'Código de recuperación usado. Genera nuevos si te quedan pocos.'),
   );
+
+// ── Equipos de confianza (el código se pide una vez por equipo, 30 días) ──
+
+function showTrustedDevices(n) {
+  $('admTrustedInfo').textContent =
+    n === 0
+      ? 'Ningún equipo de confianza: el código se pedirá en el próximo acceso.'
+      : `Equipos de confianza: ${n}. Entran solo con la contraseña durante 30 días.`;
+  $('admForgetDevices').hidden = n === 0;
+}
+
+$('admForgetDevices').onclick = (e) => {
+  const question = '¿Olvidar todos los equipos de confianza? Cada uno pedirá el código una vez.';
+  if (!window.confirm(question)) return;
+  void busy(e.currentTarget, () =>
+    run(async () => {
+      await call('/api/admin/trusted-devices/forget', { method: 'POST' });
+      showTrustedDevices(0);
+    }, 'Listo: los equipos de confianza volverán a pedir el código una vez.'),
+  );
+};
 
 // ── Pestañas ──
 

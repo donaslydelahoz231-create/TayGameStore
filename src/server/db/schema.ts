@@ -147,6 +147,34 @@ export const sessions = pgTable(
   ],
 );
 
+/**
+ * Equipos de confianza del panel (pedido del dueño, 2026-11-30: «no quiero que me pidas huella o
+ * un código demasiado complejo»). Tras escribir el código de la app una vez en un equipo, ese
+ * equipo entra solo con la contraseña (o Google) durante 30 días. Solo se guarda el hash del
+ * token; el token viaja en una cookie HttpOnly. Cambiar la contraseña o «Olvidar equipos» los
+ * revoca todos.
+ */
+export const adminTrustedDevices = pgTable(
+  'admin_trusted_devices',
+  {
+    id: id(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull(),
+    userAgent: text('user_agent'),
+    ipHash: text('ip_hash'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('admin_trusted_devices_token_hash_key').on(t.tokenHash),
+    index('admin_trusted_devices_user_idx').on(t.userId),
+  ],
+);
+
 export const oauthStates = pgTable(
   'oauth_states',
   {
