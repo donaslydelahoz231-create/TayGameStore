@@ -4045,3 +4045,21 @@ no de las pruebas. Ninguna aserción se quitó ni se relajó.
 - **Pendiente del dueño**: configurar el correo de la tienda (`SMTP_*` en Render) para que aparezca
   el acceso con contraseña.
 - **NO VERIFICADO**: el envío real de los correos (sin SMTP todavía).
+
+## 2026-12-01 · Acceso con Google y Facebook como iconos y pestañas «Entrar» / «Crear cuenta»: publicado
+
+- **Pedido del dueño** (2026-12-01, con imagen de referencia): «que el login sea tipo así pero no
+  100 % idéntico, sino de mi estilo», «que solo tenga el icono, no el nombre» y «que tenga también
+  para acceder y crear cuenta». Demo previa con capturas en modo oscuro y claro.
+- **Cambio** (`73a98da`): Google y Facebook como dos cuadros con solo el logo (nombre y estado para
+  lectores de pantalla y como título) y pestañas visibles «Entrar» y «Crear cuenta» sobre el
+  formulario de contraseña. Solo visual (HTML, CSS y la pestaña activa en `password-auth.js`); sin
+  cambios en el servidor.
+- **Antes de publicar**: blobs aprobados; formato, ESLint y TypeScript sin errores; unitarias
+  447/447; integración 358/358; build; `npm audit` 0; escáner 0; e2e Chromium 185/185.
+- **Publicación** (el dueño, 2026-12-01: «Sí, publícalo (Recomendado)»): push sin forzar
+  `f76787c..73a98da`. Render `dep-dc7cj6gjo6nc73fbi92g` `live` a las 13:21 UTC; 0 avisos y 0
+  errores desde las 13:15 UTC. `golive:check` «LISTO para vender»; burbujas correctas; la página
+  publicada sirve las pestañas y los cuadros de acceso. CI completa en verde (calidad, integración,
+  e2e en Chromium, Firefox y WebKit, gitleaks), CodeQL, chequeo de producción y Pages.
+- **NO VERIFICADO**: el acceso con contraseña en producción (sigue oculto hasta configurar `SMTP_*`).
