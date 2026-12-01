@@ -5,6 +5,17 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### Acceso: Google y Facebook como iconos, y pestañas «Entrar» / «Crear cuenta» (2026-12-01)
+
+- **Pedido del dueño** (con imagen de referencia): «que el login sea tipo así pero no 100 %
+  idéntico, sino de mi estilo», «que solo tenga el icono, no el nombre» y «que tenga también para
+  acceder y crear cuenta».
+- **Google y Facebook**: dos cuadros con solo el logo, lado a lado, en cristal oscuro con brillo
+  violeta y cian (claros en el modo claro) y un punto de estado en la esquina. El nombre y el
+  estado siguen disponibles para lectores de pantalla y como título al pasar el ratón.
+- **Correo y contraseña**: dos pestañas visibles, «Entrar» y «Crear cuenta», sobre el formulario
+  (antes, «Crear cuenta» era un enlace pequeño). «¿Olvidaste tu contraseña?» sigue debajo.
+
 ### Entrar con correo o usuario y contraseña, y «¿Olvidaste tu contraseña?» (2026-12-01)
 
 - **Pedido del dueño**: «aparte de Gmail y Facebook, que abajo esté para ingresar usuario o correo

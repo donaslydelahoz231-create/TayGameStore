@@ -33,6 +33,10 @@ function show(view) {
     const form = $(id);
     if (form) form.hidden = name !== view;
   }
+  // Pestañas «Entrar» y «Crear cuenta»: marcadas solo en sus vistas (no al restablecer).
+  document.querySelectorAll('#authPassword .auth-tab').forEach((tab) => {
+    tab.setAttribute('aria-pressed', String(tab.dataset.pwView === view));
+  });
   message('');
   $(VIEWS[view])?.querySelector('input')?.focus({ preventScroll: true });
 }

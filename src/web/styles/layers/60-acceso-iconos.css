@@ -1,0 +1,169 @@
+/* ── Google y Facebook como cuadros con el logo (pedido del dueño, 2026-12-01) ──────────────
+ * Referencia del dueño: dos botones cuadrados, lado a lado, solo con el logo; «no 100 % idéntico,
+ * sino de mi estilo»; luego «solo el icono, no el nombre». Cristal oscuro con brillo violeta y
+ * cian como el resto de la tienda y un punto de estado en la esquina. El texto completo («Continuar
+ * con Google», «Disponible»…) sigue en la página para lectores de pantalla y como título al pasar
+ * el ratón.
+ */
+#loginModal .oauth-grid {
+  grid-template-columns: repeat(2, 84px);
+  justify-content: center;
+  gap: 16px;
+}
+#loginModal .oauth-btn {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  place-items: center;
+  width: 84px;
+  height: 72px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid rgba(160, 175, 255, 0.2);
+  border-radius: 20px;
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(139, 61, 255, 0.16), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+#loginModal .oauth-btn .oauth-brand {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+}
+#loginModal .oauth-btn .oauth-brand img {
+  width: 26px;
+  height: 26px;
+}
+/* El texto largo queda para lectores de pantalla (y para las pruebas del estado). */
+#loginModal .oauth-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#loginModal .oauth-go {
+  display: none;
+}
+/* Punto de estado en la esquina: verde disponible, gris no configurado, ámbar comprobando. */
+#loginModal .oauth-btn::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f5b84a;
+}
+#loginModal .oauth-btn[data-state='ok']::before {
+  background: var(--green);
+  box-shadow: 0 0 0 3px rgba(57, 224, 138, 0.2);
+}
+#loginModal .oauth-btn[data-state='off']::before {
+  background: #7a83ad;
+}
+/* «Último usado»: una etiqueta pequeña sobre el borde del cuadro. */
+#loginModal .oauth-last {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  font-size: 0.625rem;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+}
+#loginModal .oauth-btn:not(.disabled):hover {
+  transform: translateY(-2px);
+  border-color: rgba(55, 214, 255, 0.55);
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(55, 214, 255, 0.18), transparent 70%),
+    linear-gradient(180deg, rgba(139, 61, 255, 0.16), rgba(139, 61, 255, 0.05));
+  box-shadow:
+    0 14px 28px rgba(0, 0, 0, 0.32),
+    0 0 0 3px rgba(139, 61, 255, 0.16);
+}
+#loginModal .oauth-btn.disabled {
+  opacity: 0.5;
+  filter: grayscale(0.7);
+}
+/* Abriendo el proveedor: el indicador gira sobre el logo. */
+#loginModal .oauth-btn.is-loading .oauth-brand {
+  opacity: 0.35;
+}
+#loginModal .oauth-btn.is-loading::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: -11px 0 0 -11px;
+  width: 22px;
+  height: 22px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #loginModal .oauth-btn:not(.disabled):hover {
+    transform: none;
+  }
+}
+
+/* Modo claro: cuadros claros con borde suave, como la referencia. */
+:root[data-theme='light'] #loginModal .oauth-btn {
+  border-color: var(--l-border);
+  background: #f3f5fb;
+  box-shadow: none;
+}
+:root[data-theme='light'] #loginModal .oauth-btn:not(.disabled):hover {
+  border-color: rgba(107, 47, 226, 0.45);
+  background: #ffffff;
+  box-shadow:
+    var(--l-shadow-md),
+    0 0 0 3px rgba(107, 47, 226, 0.12);
+}
+:root[data-theme='light'] #loginModal .oauth-btn[data-state='off']::before {
+  background: #a9adc8;
+}
+
+/* «Entrar» y «Crear cuenta»: dos pestañas sobre el formulario del correo. */
+#loginModal .auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 0 0 6px;
+  padding: 4px;
+  border: 1px solid rgba(160, 175, 255, 0.18);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+#loginModal .auth-tab {
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+#loginModal .auth-tab[aria-pressed='true'] {
+  background: linear-gradient(90deg, var(--violet, #8b3dff), #3b82f6);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(139, 61, 255, 0.3);
+}
+#loginModal .auth-tab:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+:root[data-theme='light'] #loginModal .auth-tabs {
+  border-color: var(--l-border);
+  background: #f3f5fb;
+}
+:root[data-theme='light'] #loginModal .auth-tab[aria-pressed='false'] {
+  color: #4a5078;
+}

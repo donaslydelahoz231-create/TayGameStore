@@ -283,7 +283,16 @@ test.describe('entrada y acceso', () => {
     await page.locator('#enterStoreBtn').click();
     await expect(page.locator('#tgsIntro')).toBeHidden();
     // Crear cuenta: la respuesta no dice si el correo ya existía; el enlace llega al correo.
-    await page.locator('#pwLoginForm [data-pw-view="register"]').click();
+    // Pestañas visibles «Entrar» y «Crear cuenta» sobre el formulario.
+    await expect(page.locator('#authPassword .auth-tab[data-pw-view="login"]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.locator('#authPassword .auth-tab[data-pw-view="register"]').click();
+    await expect(page.locator('#authPassword .auth-tab[data-pw-view="register"]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await page.locator('#pwRegName').fill('Cliente Ficticio');
     await page.locator('#pwRegEmail').fill(email);
     await page.locator('#pwRegPassword').fill('Frase-larga-del-cliente-1');
@@ -2218,7 +2227,12 @@ test.describe('acceso a la cuenta', () => {
     await expect(page.locator('[data-provider="google"]')).toHaveAttribute('data-state', 'off');
     await page.keyboard.press('Tab');
     await expect(page.locator('[data-provider="facebook"]')).toBeFocused();
-    // Después de las redes, entrar con correo o usuario y contraseña (servidor con correo).
+    // Después de las redes, las pestañas «Entrar» / «Crear cuenta» y el formulario del correo
+    // (servidor con correo).
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#authPassword .auth-tab[data-pw-view="login"]')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#authPassword .auth-tab[data-pw-view="register"]')).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.locator('#pwIdentifier')).toBeFocused();
     await page.keyboard.press('Tab');
