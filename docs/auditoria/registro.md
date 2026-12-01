@@ -3992,3 +3992,29 @@ no de las pruebas. Ninguna aserción se quitó ni se relajó.
   WebKit, gitleaks), CodeQL, chequeo de producción y Pages.
 - **NO VERIFICADO**: que el dueño entre a la tienda con su Gmail desde su celular (exige su cuenta
   de Google; probado en integración: el correo del panel entra como cliente y sin panel).
+
+## 2026-12-01 · Panel con contraseña y equipo de confianza (código una vez por equipo): publicado
+
+- **Pedido del dueño** (2026-11-30): «si es de admin no quiero que me pidas huella dactilar o un
+  código demasiado complejo; quiero usuario o correo y contraseña con un método que asegure la
+  privacidad». Elegido por el dueño: «Contraseña + equipo de confianza (Recomendado)». Demo previa
+  con capturas del acceso, del código con «Recordar este equipo 30 días» y de «Olvidar equipos».
+- **Cambio** (`8464b50`, 16 archivos): tras un código válido con «Recordar este equipo» (marcado),
+  ese equipo entra solo con la contraseña (o Google) durante 30 días; otro equipo pide el código
+  una vez; la huella queda opcional. Del equipo solo se guarda el hash del token (tabla nueva
+  `admin_trusted_devices`, migración 0027); cookie HttpOnly y `__Host-`; vence a los 30 días;
+  cambiar la contraseña u «Olvidar equipos de confianza» los revoca; auditoría de cada uso. Ruta
+  nueva aprobada: `POST /api/admin/trusted-devices/forget`.
+- **Antes de publicar**: los 16 blobs eran los aprobados y no había otros archivos; formato,
+  ESLint y TypeScript sin errores; unitarias 447/447; integración 346/346 (7 nuevas); build;
+  `npm audit` 0; escáner 0; e2e Chromium 183/183.
+- **Publicación** (el dueño, 2026-12-01: «Sí, publícalo (Recomendado)»): push sin forzar
+  `f38c952..8464b50`. Render `dep-dc72acmq1p3s73e3c0vg` `live` a las 01:39 UTC; 0 avisos y 0
+  errores en los registros. Neon: la tabla existe y está vacía; la app puede insertar y no borrar
+  (privilegios mínimos). `golive:check` «LISTO para vender»; burbujas 360 y 1280 px correctas;
+  `/`, `/api/health`, `/api/ready` y `/privacidad.html` 200; `/admin.html` y la ruta nueva sin
+  sesión 404 (no revelan el panel).
+- **GitHub** (`8464b50`): CI completa en verde (calidad, integración, e2e en Chromium, Firefox y
+  WebKit, gitleaks), CodeQL, chequeo de producción y Pages.
+- **NO VERIFICADO**: la primera entrada real del dueño al panel en su celular (exige su contraseña
+  y su código; probado en integración y e2e).
