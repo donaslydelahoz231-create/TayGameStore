@@ -5,6 +5,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### Acceso: «Último usado» pasa a ser una luz naranja (2026-12-01)
+
+- **Pedido del dueño** (con captura del acceso): «puedes reemplazar "Último usado" por una luz
+  naranja».
+- **Cambio**: en lugar de la etiqueta, el cuadro de la última red usada lleva una franja naranja
+  encendida en su borde superior, con halo, y el borde entibiado. Se enciende una vez al abrir el
+  acceso (sin parpadeo; quieta con movimiento reducido). «Último usado» sigue para lectores de
+  pantalla y en el título al pasar el ratón. Modo claro y oscuro.
+
 ### La tienda abre con la presentación y «Cuentas vinculadas» renovadas (2026-12-01)
 
 - **Pedido del dueño** (con capturas del menú de cuenta y del logo): «mejora el apartado de cuentas

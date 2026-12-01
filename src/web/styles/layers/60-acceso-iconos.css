@@ -67,15 +67,46 @@
 #loginModal .oauth-btn[data-state='off']::before {
   background: #7a83ad;
 }
-/* «Último usado»: una etiqueta pequeña sobre el borde del cuadro. */
+/* «Último usado» como una luz naranja (pedido del dueño, 2026-12-01: «reemplaza "Último usado"
+   por una luz naranja»): una franja encendida en el borde superior del cuadro, con halo, y el borde
+   del cuadro entibiado. El texto sigue en la página para lectores de pantalla y en el título. */
 #loginModal .oauth-last {
   position: absolute;
-  top: -9px;
+  top: -2px;
   left: 50%;
+  width: 28px;
+  height: 4px;
+  padding: 0;
+  overflow: hidden;
   transform: translateX(-50%);
-  padding: 2px 8px;
-  font-size: 0.625rem;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+  border-radius: 999px;
+  background: #ff9a2e;
+  color: transparent;
+  font-size: 0;
+  box-shadow:
+    0 0 8px 2px rgba(255, 138, 42, 0.75),
+    0 0 18px 5px rgba(255, 138, 42, 0.3);
+}
+#loginModal .oauth-btn:has(.oauth-last:not([hidden])) {
+  border-color: rgba(255, 154, 46, 0.5);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Se enciende una vez al abrir el acceso (sin parpadeo continuo). */
+  #loginModal .oauth-last {
+    animation: tgsLuzUltimo 0.9s 0.35s ease-out backwards;
+  }
+}
+@keyframes tgsLuzUltimo {
+  0% {
+    opacity: 0;
+    box-shadow: none;
+  }
+  60% {
+    opacity: 1;
+    box-shadow:
+      0 0 12px 4px rgba(255, 138, 42, 0.9),
+      0 0 26px 8px rgba(255, 138, 42, 0.4);
+  }
 }
 #loginModal .oauth-btn:not(.disabled):hover {
   transform: translateY(-2px);
@@ -124,6 +155,16 @@
 }
 :root[data-theme='light'] #loginModal .oauth-btn[data-state='off']::before {
   background: #a9adc8;
+}
+:root[data-theme='light'] #loginModal .oauth-last {
+  background: #f07c00;
+  color: transparent;
+  box-shadow:
+    0 0 7px 2px rgba(240, 124, 0, 0.55),
+    0 0 16px 4px rgba(240, 124, 0, 0.22);
+}
+:root[data-theme='light'] #loginModal .oauth-btn:has(.oauth-last:not([hidden])) {
+  border-color: rgba(240, 124, 0, 0.45);
 }
 
 /* «Entrar» y «Crear cuenta»: dos pestañas sobre el formulario del correo. */

@@ -2353,7 +2353,14 @@ test.describe('acceso a la cuenta', () => {
     await page.locator('#enterStoreBtn').click();
     await expect(page.locator('#tgsIntro')).toBeHidden();
     await expect(facebook).not.toHaveClass(/is-loading/);
-    await expect(facebook.locator('.oauth-last')).toBeVisible();
+    // «Último usado» es una luz naranja (sin etiqueta a la vista); el texto queda para lectores de
+    // pantalla y en el título.
+    const light = facebook.locator('.oauth-last');
+    await expect(light).toBeVisible();
+    await expect(light).toHaveText('Último usado');
+    await expect(light).toHaveCSS('background-color', 'rgb(255, 154, 46)');
+    await expect(light).toHaveCSS('font-size', '0px');
+    await expect(facebook).toHaveAttribute('title', 'Continuar con Facebook (último usado)');
     await expect(page.locator('[data-provider="google"] .oauth-last')).toBeHidden();
   });
 });

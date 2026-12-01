@@ -165,8 +165,11 @@ export function updateOAuthUI() {
       else link.tabIndex = -1;
       // Punto de color del estado: disponible, comprobando (aún sin respuesta) o no disponible.
       link.dataset.state = ok ? 'ok' : known ? 'off' : 'checking';
+      // «Último usado» es una luz naranja: el texto queda para lectores de pantalla y el título.
+      const isLast = ok && last === prov;
       const badge = link.querySelector('.oauth-last');
-      if (badge) badge.hidden = !(ok && last === prov);
+      if (badge) badge.hidden = !isLast;
+      link.title = `Continuar con ${PROVIDER_NAMES[prov]}${isLast ? ' (último usado)' : ''}`;
     }
   }
   // Correo o usuario y contraseña: solo si el servidor tiene el correo configurado (activar la
