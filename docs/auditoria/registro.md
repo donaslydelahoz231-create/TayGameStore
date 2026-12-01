@@ -4063,3 +4063,79 @@ no de las pruebas. Ninguna aserción se quitó ni se relajó.
   publicada sirve las pestañas y los cuadros de acceso. CI completa en verde (calidad, integración,
   e2e en Chromium, Firefox y WebKit, gitleaks), CodeQL, chequeo de producción y Pages.
 - **NO VERIFICADO**: el acceso con contraseña en producción (sigue oculto hasta configurar `SMTP_*`).
+
+## 2026-12-01 · La tienda abre con la presentación, el logo lleva a ella y «Cuentas vinculadas» renovadas: publicado
+
+- **Pedido del dueño** (2026-12-01, con capturas): «mejora el apartado de cuentas vinculadas»,
+  «cuando presiono el bloque del icono me lleve a los catálogos y los precios» y «cuando entro a
+  mi tienda me va directamente sin visualizar los catálogos, precios y la opción de acceder o crear
+  cuenta». Demo previa con capturas.
+- **Cambio** (`83024be`, 9 archivos, sin cambios en el servidor): con sesión o con un pedido
+  guardado, la tienda abre con la presentación; «Entrar» con sesión pasa directo; el logo de la
+  cabecera vuelve a la presentación; «Cuentas vinculadas» con una fila por red (logo, estado,
+  «Vincular»).
+- **Antes de publicar**: blobs aprobados; formato, ESLint y TypeScript sin errores; unitarias
+  447/447; integración 358/358; build; `npm audit` 0; escáner 0; e2e Chromium 186/186.
+- **Publicación** (el dueño: «autorizo publicar las cuentas vinculadas y el logo»): push sin forzar
+  `0168754..83024be`. Render `dep-dc7d426tlv9c73fe28lg` `live` a las 13:57 UTC; 0 avisos y 0
+  errores. `golive:check` «LISTO para vender»; recorrido real en producción: el logo vuelve a la
+  presentación con el foco en «Entrar». El dueño confirmó con su sesión: «ya entré y funciona el
+  logo».
+- **CI**: el e2e de Firefox falló una vez en una prueba no relacionada (pedido por Nequi: el
+  correo escrito no se registró a tiempo); pasó en Chromium y WebKit, en Firefox en las corridas
+  anteriores y en el reintento (gestión delegada: «volver a ejecutar flujos que fallen por causas
+  pasajeras»). Resultado final: CI completa en verde.
+
+## 2026-12-01 · Acceso: «Último usado» pasa a ser una luz naranja: publicado
+
+- **Pedido del dueño** (2026-12-01, con captura): «puedes reemplazar "Último usado" por una luz
+  naranja». Demo previa con capturas en modo oscuro y claro.
+- **Cambio** (`4d8df76`, 4 archivos, solo visual): franja naranja encendida en el borde superior
+  del cuadro de la última red usada, con halo; el texto sigue para lectores de pantalla y en el
+  título.
+- **Antes de publicar**: blobs aprobados; formato, ESLint y TypeScript sin errores; unitarias
+  447/447; integración 358/358; build; `npm audit` 0; escáner 0; e2e Chromium 186/186.
+- **Publicación** (el dueño: «Sí, publícalo (Recomendado)»): push sin forzar `83024be..4d8df76`.
+  Render `dep-dc7hduajnfac73e8j2u0` `live` a las 18:51 UTC; la hoja de estilos publicada contiene
+  la luz; salud y base de datos correctas. CI completa en verde, CodeQL, chequeo de producción y
+  Pages.
+
+## 2026-12-01 · «Mi perfil» con foto (también GIF, animada o video) y perfil público o privado: publicado
+
+- **Pedido del dueño** (2026-12-01): perfil del usuario con su información y el ID de perfil, foto
+  en distintos formatos (GIF, animada o video corto) y visibilidad pública o privada «para todos
+  excepto para el propietario». Decisiones del dueño (preguntas con opciones): video → imagen
+  animada sin sonido; correo oculto con «Mostrar»; público al inicio; el perfil público se ve en
+  `/perfil/<nombre>` y junto a sus reseñas. Al autorizar pidió «que el perfil no sea
+  exageradamente grande»: se compactó antes de publicar.
+- **Cambio** (`b8c9038`, 37 archivos): servicio de foto con `sharp` 0.35.6 (solo JPEG/PNG/GIF/WebP
+  por contenido, demás lectores bloqueados, WebP de 256 px sin metadatos, límites de bytes,
+  píxeles y fotogramas); rutas del perfil, del perfil público y del panel («Perfiles» con «Quitar
+  foto»); migración 0029; `media-src blob:` en la CSP; política de privacidad;
+  `docs/perfil-y-foto.md`.
+- **Antes de publicar**: formato, ESLint y TypeScript sin errores; unitarias 455/455; integración
+  368/368; build; `npm audit` 0; escáner 0; e2e Chromium 190/190; tras compactar, las pruebas del
+  perfil, accesibilidad y legibilidad otra vez en verde.
+- **Publicación** (el dueño: «Sí, publícalo (Recomendado) … pero el detalle que el perfil no sea
+  exageradamente grande»): push sin forzar `4d8df76..b8c9038`. Render `dep-dc7i0ncipgvc739lbtj0`
+  `live` a las 19:32 UTC; 0 avisos y 0 errores; el servidor arrancó con `sharp` cargado. Neon:
+  `profile_avatars` creada y vacía, 5 cuentas con visibilidad pública, 3 restricciones presentes,
+  la app borra fotos pero no perfiles. En vivo: `/perfil/<nombre>` con `noindex`; sin sesión, el
+  perfil y la foto responden 401, el panel 404 y una escritura sin cabecera anti-CSRF 403.
+  `golive:check` «LISTO para vender»; burbujas correctas.
+- **CI**: calidad, integración, e2e en Chromium y Firefox, gitleaks, CodeQL, chequeo de producción
+  y Pages en verde. El e2e de WebKit falló en 1 de 188 pruebas: la del video grabado con
+  `MediaRecorder`, que la WebKit de Playwright en Linux no trae (la tienda no lo usa para leer el
+  video). Arreglo de la prueba (omitirla donde no existe `MediaRecorder`) en la siguiente
+  publicación de código.
+- **NO VERIFICADO**: subir una foto real en producción (exige una sesión de cliente; el dueño puede
+  probarlo desde «Mi perfil»).
+
+## 2026-12-01 · Vigilancia: alerta de CodeQL n.º 6 (falso positivo, pendiente del dueño)
+
+- CodeQL abrió la alerta n.º 6 (`js/insufficient-password-hash`, severidad alta) en
+  `src/server/lib/crypto.ts:22` con `d9d504c`. Revisión: lo que pasa por SHA-256 en esa línea es el
+  token aleatorio de 256 bits de los enlaces del correo (activar cuenta y restablecer contraseña);
+  las contraseñas usan scrypt con sal (`hashPassword`). Para valores aleatorios de alta entropía,
+  SHA-256 es lo indicado (OWASP). Se propuso cerrarla como falso positivo o cambiar a HMAC; el
+  dueño no eligió todavía: queda abierta.
