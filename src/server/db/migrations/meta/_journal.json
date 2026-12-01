@@ -204,6 +204,13 @@
       "when": 1796127646785,
       "tag": "0028_cuentas_con_contrasena",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796134815677,
+      "tag": "0029_perfil_y_foto",
+      "breakpoints": true
     }
   ]
 }

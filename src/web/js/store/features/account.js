@@ -5,6 +5,7 @@ import { renderAll } from '../render.js';
 import { state } from '../state.js';
 import { closeMenus, modal, toast } from '../ui.js';
 import { revealStore } from './entry.js';
+import { loadProfileDetails, renderAvatars } from './my-profile.js';
 
 // Cuenta del cliente: Google o Facebook (OIDC/OAuth), correo y contraseña (password-auth.js) o
 // invitado.
@@ -105,6 +106,7 @@ function linkedRow(provider, linked) {
 
 export function renderAccount() {
   renderLinkedAccounts();
+  renderAvatars();
   const guest = !state.session;
   setText('accountName', displayName());
   setText('menuName', displayName());
@@ -214,6 +216,7 @@ export async function bootstrapSession() {
       if (justSignedIn) revealStore();
       await loadProfile();
     }
+    await loadProfileDetails();
   } catch {
     // Sin servidor: se continúa como invitado y la interfaz muestra el estado del servicio.
   }
@@ -261,6 +264,7 @@ export async function saveProfile(e) {
   try {
     const j = await api('/api/profile', { method: 'PATCH', body: { handle } });
     state.profile = j.profile;
+    if (state.profileDetails) state.profileDetails.handle = j.profile.handle;
     modal('profileModal', false);
     renderHeader();
     renderAccount();
@@ -286,6 +290,7 @@ export async function logout() {
   }
   state.session = null;
   state.profile = null;
+  state.profileDetails = null;
   closeMenus();
   renderAll();
   toast('Sesión cerrada.', 'good');

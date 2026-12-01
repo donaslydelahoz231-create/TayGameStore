@@ -190,6 +190,7 @@
           <button type="button" data-tab="products">Catálogo</button>
           <button type="button" data-tab="inventory">Inventario</button>
           <button type="button" data-tab="reviews">Reseñas</button>
+          <button type="button" data-tab="profiles">Perfiles</button>
           <button type="button" data-tab="blocklist">Bloqueos</button>
           <button type="button" data-tab="audit">Auditoría</button>
           <button type="button" data-tab="integrity">Integridad</button>
@@ -366,6 +367,24 @@
             ><input id="iSource" maxlength="80" placeholder="Red y número de factura" />
             <div class="adm-actions"><button class="adm-btn" type="submit">Cargar</button></div>
           </form>
+        </section>
+
+        <section id="tab-profiles" class="adm-tab" hidden>
+          <div class="adm-card">
+            <h2>Perfiles de clientes</h2>
+            <p class="adm-muted">
+              Todos los perfiles con cuenta, públicos y privados (los privados solo los ves tú). Si
+              una foto es ofensiva, quítala: el cliente puede subir otra. Aquí nunca aparecen el
+              correo ni el nombre real.
+            </p>
+            <p class="adm-muted" id="pfSummary" aria-live="polite"></p>
+          </div>
+          <div class="adm-profiles" id="admProfiles"></div>
+          <div class="adm-pager">
+            <button class="adm-btn ghost" type="button" id="pfPrev">Anterior</button>
+            <span id="pfPage"></span>
+            <button class="adm-btn ghost" type="button" id="pfNext">Siguiente</button>
+          </div>
         </section>
 
         <section id="tab-reviews" class="adm-tab" hidden>

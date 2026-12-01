@@ -4,6 +4,7 @@ import { orderItems, reviews, REVIEW_STATUSES, type ReviewStatus } from '../db/s
 import { AppError } from '../domain/errors.js';
 import { audit, invalidState, notFound, type Actor, type ServiceDeps } from './context.js';
 import { loadOrderForAccess, type OrderAccess } from './orders.js';
+import { publicAuthorsByOrder } from './profile-page.js';
 
 /**
  * Reseñas de compras verificadas. Solo quien hizo un pedido entregado puede opinar (una vez por
@@ -101,6 +102,8 @@ export async function createReview(
 
 export interface PublicReview {
   author: string;
+  /** Perfil público del autor (nombre de usuario y versión de su foto); null si es privado. */
+  profile: { handle: string; avatar: string | null } | null;
   rating: number;
   comment: string | null;
   createdAt: string;
@@ -122,15 +125,18 @@ export async function publicReviews(
       .where(published),
     deps.db.select().from(reviews).where(published).orderBy(desc(reviews.createdAt)).limit(limit),
   ]);
-  const purchases = await purchasesOf(
-    deps,
-    rows.map((row) => row.orderId),
-  );
+  const orderIds = rows.map((row) => row.orderId);
+  const [purchases, authors] = await Promise.all([
+    purchasesOf(deps, orderIds),
+    // Con perfil público, la reseña muestra su nombre de usuario y su foto (no «Laura M.»).
+    publicAuthorsByOrder(deps, orderIds),
+  ]);
   const average = summary?.average == null ? null : Math.round(Number(summary.average) * 10) / 10;
   return {
     summary: { count: summary?.n ?? 0, average: summary?.n ? average : null },
     reviews: rows.map((row) => ({
-      author: row.authorName,
+      author: authors.get(row.orderId)?.handle ?? row.authorName,
+      profile: authors.get(row.orderId) ?? null,
       rating: row.rating,
       comment: row.comment,
       createdAt: row.createdAt.toISOString(),

@@ -33,6 +33,13 @@ import {
 import { exportInventoryWorkbook } from '../../services/inventory-export.js';
 import { XLSX_MIME } from '../../lib/xlsx.js';
 import {
+  adminProfilesQuerySchema,
+  listProfilesForAdmin,
+  readAvatarForAdmin,
+  removeAvatarAsAdmin,
+} from '../../services/profile-page.js';
+import { sendAvatar } from '../profile/routes.js';
+import {
   createProduct,
   listAllProducts,
   productSchema,
@@ -188,6 +195,27 @@ export const adminRoutes: FastifyPluginAsync<AdminRoutesOptions> = async (app, o
   });
 
   // Reseñas: el dueño publica u oculta; el contenido del cliente no se edita.
+  // Perfiles de los clientes con cuenta (públicos y privados): el dueño ve sus fotos y puede
+  // quitar una (por ejemplo, ofensiva). Nunca el correo ni el nombre real.
+  app.get('/api/admin/profiles', guarded, async (request) => {
+    const { deps } = ctx(request);
+    const { page } = adminProfilesQuerySchema.parse(request.query);
+    return listProfilesForAdmin(deps, page);
+  });
+
+  app.get('/api/admin/profiles/:id/avatar', guarded, async (request, reply) => {
+    const { deps } = ctx(request);
+    const { id } = idParams.parse(request.params);
+    return sendAvatar(request, reply, await readAvatarForAdmin(deps, id), 'private');
+  });
+
+  app.delete('/api/admin/profiles/:id/avatar', guarded, async (request) => {
+    const { deps, actor } = ctx(request);
+    const { id } = idParams.parse(request.params);
+    await removeAvatarAsAdmin(deps, actor, id);
+    return { ok: true };
+  });
+
   app.get('/api/admin/reviews', guarded, async (request) => {
     const { deps } = ctx(request);
     return { reviews: await listReviewsForAdmin(deps, reviewFilterSchema.parse(request.query)) };

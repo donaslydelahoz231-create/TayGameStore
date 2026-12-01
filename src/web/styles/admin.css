@@ -410,3 +410,44 @@ label {
   justify-items: start;
   margin-top: 16px;
 }
+
+/* Perfiles de clientes (2026-12-01): tarjetas con la foto, el nombre y la visibilidad. */
+.adm-profiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.adm-profile {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid rgba(160, 175, 255, 0.2);
+  border-radius: 12px;
+}
+.adm-profile img,
+.adm-profile-empty {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.adm-profile-empty {
+  display: grid;
+  place-items: center;
+  border: 1px dashed rgba(160, 175, 255, 0.35);
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+.adm-profile b,
+.adm-profile small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.adm-profile .adm-btn {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 44px;
+}

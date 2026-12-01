@@ -86,6 +86,8 @@ export default defineConfig({
         privacidad: resolve(root, 'privacidad.html'),
         cookies: resolve(root, 'cookies.html'),
         reembolsos: resolve(root, 'reembolsos.html'),
+        // Perfil público de un cliente (/perfil/<nombre>).
+        perfil: resolve(root, 'perfil.html'),
       },
     },
   },

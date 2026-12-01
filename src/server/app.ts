@@ -26,6 +26,7 @@ import { authRoutes } from './modules/auth/routes.js';
 import { configRoutes } from './modules/config/routes.js';
 import { healthRoutes, type DatabaseHealthCheck } from './modules/health/routes.js';
 import { jobRoutes } from './modules/jobs/routes.js';
+import { profileRoutes } from './modules/profile/routes.js';
 import { shopRoutes } from './modules/shop/routes.js';
 import { webhookRoutes } from './modules/webhooks/routes.js';
 import {
@@ -196,6 +197,7 @@ export async function buildAppWithDeps(input: AppDependencies): Promise<BuiltApp
     now: input.now ?? (() => new Date()),
   });
   await app.register(shopRoutes, { deps, playerVerifier: input.playerVerifier });
+  await app.register(profileRoutes, { deps });
   await app.register(webhookRoutes, { deps });
   await app.register(jobRoutes, { config, deps });
   await app.register(authRoutes, {
@@ -274,6 +276,18 @@ export async function buildAppWithDeps(input: AppDependencies): Promise<BuiltApp
         },
       },
       (_request, reply) => reply.sendFile('admin.html'),
+    );
+    // Perfil público de un cliente (/perfil/<nombre>): la misma página para todos; sus datos llegan
+    // de /api/public/profiles/<nombre> solo si el perfil es público. Sin indexar en buscadores.
+    app.get(
+      '/perfil/:handle',
+      {
+        onSend: async (_request, reply, payload) => {
+          reply.header('cache-control', 'no-cache').header('x-robots-tag', 'noindex, nofollow');
+          return payload;
+        },
+      },
+      (_request, reply) => reply.sendFile('perfil.html'),
     );
   }
 

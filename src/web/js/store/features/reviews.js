@@ -23,6 +23,21 @@ export async function loadReviews() {
   }
 }
 
+/**
+ * Autor de la reseña: con perfil público, su foto y un enlace a su perfil (/perfil/<nombre>);
+ * si no, el nombre de pila con la inicial, como siempre.
+ */
+function authorOf(r) {
+  const profile =
+    r.profile && /^[A-Za-z][A-Za-z0-9_]{2,19}$/.test(r.profile.handle) ? r.profile : null;
+  if (!profile) return `<b>${esc(r.author)}</b>`;
+  const handle = encodeURIComponent(profile.handle);
+  const photo = profile.avatar
+    ? `<img class="review-avatar" src="/api/public/profiles/${handle}/avatar?v=${encodeURIComponent(profile.avatar)}" alt="" width="28" height="28" loading="lazy" decoding="async">`
+    : '';
+  return `<a class="review-author" href="/perfil/${handle}">${photo}<b>${esc(profile.handle)}</b></a>`;
+}
+
 function renderReviewList(data) {
   const count = data?.summary?.count ?? 0;
   if (!data || !count) {
@@ -49,7 +64,7 @@ function renderReviewList(data) {
     data.reviews
       .map(
         (r) =>
-          `<article class="review-card"><div class="review-card-top"><span class="review-card-stars" aria-label="${r.rating} de 5 estrellas">${stars(r.rating)}</span><time datetime="${esc(r.createdAt)}">${esc(dateLabel(r.createdAt))}</time></div>${r.comment ? `<p>${esc(r.comment)}</p>` : ''}<footer><b>${esc(r.author)}</b><small>Compra verificada${r.purchase ? ' · ' + esc(r.purchase) : ''}</small></footer></article>`,
+          `<article class="review-card"><div class="review-card-top"><span class="review-card-stars" aria-label="${r.rating} de 5 estrellas">${stars(r.rating)}</span><time datetime="${esc(r.createdAt)}">${esc(dateLabel(r.createdAt))}</time></div>${r.comment ? `<p>${esc(r.comment)}</p>` : ''}<footer>${authorOf(r)}<small>Compra verificada${r.purchase ? ' · ' + esc(r.purchase) : ''}</small></footer></article>`,
       )
       .join(''),
   );

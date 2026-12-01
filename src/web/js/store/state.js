@@ -28,6 +28,8 @@ export const state = {
   session: null,
   /** Nombre de usuario en la tienda (invitado o cuenta): { handle, kind }. Lo da el servidor. */
   profile: null,
+  /** «Mi perfil» (solo con sesión): ID, correo, visibilidad y foto. */
+  profileDetails: null,
   /** Orden actual tal como la devuelve el servidor (PublicOrder). */
   currentOrder: null,
   purchaseHistory: [],

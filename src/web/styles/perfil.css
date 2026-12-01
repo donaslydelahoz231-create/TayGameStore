@@ -1,0 +1,74 @@
+/* Perfil público (/perfil/<nombre>): sobre la base de las páginas legales. */
+.perfil {
+  max-width: 640px;
+}
+.perfil-head {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin: 8px 0 24px;
+}
+.perfil-photo {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border: 2px solid var(--line);
+  border-radius: 22px;
+  object-fit: cover;
+  background: var(--panel);
+}
+.perfil-initial {
+  display: grid;
+  place-items: center;
+  color: var(--violet);
+  font-size: 2.2rem;
+  font-weight: 700;
+}
+.perfil-who h1 {
+  margin: 0;
+  font-size: clamp(1.4rem, 4.5vw, 1.9rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.perfil-since,
+.perfil-note {
+  color: var(--muted);
+}
+.perfil-review {
+  margin: 12px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.perfil-review time {
+  margin-left: 10px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.perfil-review p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+.perfil-stars {
+  color: #ffcf4a;
+  letter-spacing: 0.08em;
+}
+.perfil-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 20px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #8b3dff, #2f8bff);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+@media (max-width: 480px) {
+  .perfil-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

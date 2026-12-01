@@ -2208,6 +2208,162 @@ test.describe('panel de administración', () => {
   });
 });
 
+test.describe('mi perfil y foto', () => {
+  /** Entra con el Facebook simulado y deja la tienda abierta. */
+  async function signIn(page: Page) {
+    await page.goto('/');
+    await page.locator('#enterStoreBtn').click();
+    await page.locator('[data-provider="facebook"]').click();
+    await page.waitForURL(/\/$/);
+    await expect(page.locator('#accountName')).toHaveText(HANDLE);
+  }
+  async function openMyProfile(page: Page) {
+    await page.locator('#accountBtn').click();
+    await page.locator('#menuMyProfile').click();
+    await expect(page.locator('#myProfileModal')).toBeVisible();
+  }
+  const png = async () => {
+    const { default: sharp } = await import('sharp');
+    return sharp({ create: { width: 300, height: 200, channels: 3, background: '#7a3fff' } })
+      .png()
+      .toBuffer();
+  };
+
+  test('ve su ID y su correo oculto, sube una foto y la ve en la cabecera', async ({ page }) => {
+    await signIn(page);
+    // Invitado: sin «Mi perfil». Con sesión, sí.
+    await openMyProfile(page);
+    await expect(page.locator('#mpCode')).toHaveText(/^U-[0-9A-Z]{8}$/);
+    // Facebook (simulado) no entrega correo: se ve «—» y sin «Mostrar». Con correo, sale oculto
+    // («a•••@dominio») hasta tocar «Mostrar» (prueba de integración y de la página).
+    await expect(page.locator('#mpEmail')).toHaveText('—');
+    await expect(page.locator('#mpEmailToggle')).toBeHidden();
+    await expect(page.locator('#mpSignIn')).toHaveText('Facebook');
+    await expect(page.locator('#mpVisibility')).toHaveAttribute('aria-checked', 'true');
+
+    await page.locator('#mpFile').setInputFiles({
+      name: 'foto.png',
+      mimeType: 'image/png',
+      buffer: await png(),
+    });
+    await expect(page.locator('#toastStack')).toContainText('Foto guardada');
+    await expect(page.locator('#mpPhotoImg')).toBeVisible();
+    await expect(page.locator('#mpRemove')).toBeVisible();
+    const header = page.locator('#accountBtn .avatar-photo');
+    await expect(header).toBeVisible();
+    await expect(header).toHaveAttribute('src', /^\/api\/profile\/avatar\?v=[0-9a-f]{16}$/);
+    expect(await header.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(256);
+
+    // Un archivo que no es imagen se rechaza con un mensaje claro.
+    await page.locator('#mpFile').setInputFiles({
+      name: 'foto.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>'),
+    });
+    await expect(page.locator('#mpStatus')).toContainText('No pudimos leer ese archivo');
+  });
+
+  test('un video corto se guarda como foto animada', async ({ page }) => {
+    await signIn(page);
+    // Video WebM de 1 s grabado en el propio navegador (colores que cambian).
+    const webm = await page.evaluate(async () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 160;
+      canvas.height = 120;
+      const ctx = canvas.getContext('2d')!;
+      const stream = canvas.captureStream(12);
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = (e) => chunks.push(e.data);
+      const stopped = new Promise((resolve) => (recorder.onstop = resolve));
+      recorder.start(100);
+      const colors = ['#f00', '#0f0', '#00f', '#ff0'];
+      for (let i = 0; i < 12; i += 1) {
+        ctx.fillStyle = colors[i % colors.length]!;
+        ctx.fillRect(0, 0, 160, 120);
+        await new Promise((r) => setTimeout(r, 90));
+      }
+      recorder.stop();
+      await stopped;
+      return [...new Uint8Array(await new Blob(chunks, { type: 'video/webm' }).arrayBuffer())];
+    });
+    await openMyProfile(page);
+    await page.locator('#mpFile').setInputFiles({
+      name: 'clip.webm',
+      mimeType: 'video/webm',
+      buffer: Buffer.from(webm),
+    });
+    await expect(page.locator('#toastStack')).toContainText('Foto animada guardada', {
+      timeout: 30_000,
+    });
+    const details = await page.request.get('/api/profile/details');
+    const body = (await details.json()) as { profile: { avatar: { animated: boolean } } };
+    expect(body.profile.avatar.animated).toBe(true);
+  });
+
+  test('público o privado: el enlace del perfil y las reseñas lo respetan', async ({ page }) => {
+    await signIn(page);
+    await openMyProfile(page);
+    await page.locator('#mpFile').setInputFiles({
+      name: 'foto.png',
+      mimeType: 'image/png',
+      buffer: await png(),
+    });
+    await expect(page.locator('#toastStack')).toContainText('Foto guardada');
+    const handle = (await page.locator('#mpHandle').textContent())!.trim();
+    await expect(page.locator('#mpLink')).toContainText(`/perfil/${handle}`);
+
+    // Público (al inicio): la página muestra nombre y foto, nunca el correo ni el ID.
+    const visitor = await page.context().browser()!.newPage();
+    await visitor.goto(`/perfil/${handle}`);
+    await expect(visitor.locator('h1')).toHaveText(handle);
+    await expect(visitor.locator('.perfil-photo')).toBeVisible();
+    await expect(visitor.locator('body')).not.toContainText('@');
+    await expect(visitor.locator('body')).not.toContainText(/U-[0-9A-Z]{8}/);
+
+    // Privado: el mismo enlace dice que no existe o es privado.
+    await page.locator('#mpVisibility').click();
+    await expect(page.locator('#mpVisibility')).toHaveAttribute('aria-checked', 'false');
+    await expect(page.locator('#mpLinkRow')).toBeHidden();
+    await visitor.reload();
+    await expect(visitor.locator('.perfil-note')).toHaveText('Este perfil no existe o es privado.');
+    await visitor.close();
+  });
+
+  test('el dueño ve los perfiles con foto en su panel y puede quitar una', async ({
+    page,
+    context,
+  }) => {
+    await signIn(page);
+    await openMyProfile(page);
+    await page.locator('#mpFile').setInputFiles({
+      name: 'foto.png',
+      mimeType: 'image/png',
+      buffer: await png(),
+    });
+    await expect(page.locator('#toastStack')).toContainText('Foto guardada');
+    const handle = (await page.locator('#mpHandle').textContent())!.trim();
+
+    const { token } = (await (await operator(page, 'admin-session', {})).json()) as {
+      token: string;
+    };
+    const admin = await context.browser()!.newContext();
+    await admin.addCookies([{ name: 'tgs_session', value: token, url: 'http://127.0.0.1:4173' }]);
+    const panel = await admin.newPage();
+    await panel.goto(ADMIN_PATH);
+    await panel.locator('.adm-tabs button[data-tab="profiles"]').click();
+    const card = panel.locator('.adm-profile', { hasText: handle });
+    await expect(card.locator('img')).toBeVisible();
+    panel.once('dialog', (dialog) => void dialog.accept());
+    await card.getByRole('button', { name: 'Quitar foto' }).click();
+    await expect(panel.locator('.adm-profile', { hasText: handle }).locator('img')).toHaveCount(0);
+    await admin.close();
+    const details = await page.request.get('/api/profile/details');
+    const body = (await details.json()) as { profile: { avatar: unknown } };
+    expect(body.profile.avatar).toBeNull();
+  });
+});
+
 test.describe('modo claro y oscuro', () => {
   test('el interruptor cambia el tema, se recuerda al volver y se aplica antes de pintar', async ({
     page,

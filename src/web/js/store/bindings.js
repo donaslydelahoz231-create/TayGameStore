@@ -43,6 +43,7 @@ import { finderSearch, onPlayerUidInput, resetPlayer, verifyPlayer } from './fea
 import { closeSearch, openSearch, search } from './features/search.js';
 import { hideOrderSent } from './features/order-sent.js';
 import { bindPasswordAuth } from './features/password-auth.js';
+import { bindMyProfile } from './features/my-profile.js';
 import {
   onPayInfoClick,
   onWhatsAppSend,
@@ -186,6 +187,12 @@ function bindEntryAndAccount() {
     else modal('loginModal', true);
   };
   bindPasswordAuth();
+  bindMyProfile();
+  // Desde «Mi perfil», cambiar el nombre de usuario abre su editor.
+  $('mpRename').onclick = () => {
+    modal('myProfileModal', false);
+    openProfileEditor();
+  };
   $('guestBtn').onclick = () => {
     state.session = null;
     modal('loginModal', false);

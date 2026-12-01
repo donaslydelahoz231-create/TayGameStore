@@ -18,6 +18,8 @@ export const APP_DELETABLE_TABLES = [
   'mfa_recovery_codes',
   'player_lookups',
   'blocklist',
+  // El cliente quita su foto de perfil y el dueño quita una foto ofensiva.
+  'profile_avatars',
 ] as const;
 
 /** Historial de solo agregar: la aplicación lee e inserta, nunca modifica. */

@@ -5,6 +5,24 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### «Mi perfil» con foto (también GIF, animada o video) y perfil público o privado (2026-12-01)
+
+- **Pedido del dueño**: «que pueda entrar en el perfil del usuario cuando esté logueado con Gmail,
+  ver su información, el ID del perfil y otros detalles, y agregar una foto de diferente formato:
+  GIF, foto animada o video corto» y «que la visibilidad pueda ser pública o privada, para todos
+  excepto para el propietario de la web».
+- **Mi perfil** (menú de la cuenta, con sesión): ID de perfil (`U-…`) con «Copiar», nombre de
+  usuario, nombre de la cuenta, correo oculto con «Mostrar», cómo entra, miembro desde y pedidos.
+- **Foto**: JPG, PNG, WebP, GIF (animado) o un video de hasta 5 s que se guarda como foto animada
+  sin sonido. Se ve en la cabecera y en el menú. El servidor la vuelve a crear (WebP de 256 px, sin
+  metadatos como la ubicación) y solo acepta imágenes reales.
+- **Público o privado**: público al inicio (decisión del dueño). Público: nombre de usuario, foto y
+  mes de ingreso en `/perfil/<nombre>` y junto a sus reseñas. Privado: solo lo ven el cliente y el
+  dueño. Nunca se muestran a otros el correo, el nombre real, el ID ni los pedidos.
+- **Panel**: pestaña «Perfiles» con todos los perfiles (también privados) y «Quitar foto».
+- **Base de datos**: tabla `profile_avatars` y columna `visibility` (migración 0029). Dependencia
+  nueva: `sharp` 0.35.6. Política de privacidad actualizada. Guía: `docs/perfil-y-foto.md`.
+
 ### Acceso: «Último usado» pasa a ser una luz naranja (2026-12-01)
 
 - **Pedido del dueño** (con captura del acceso): «puedes reemplazar "Último usado" por una luz

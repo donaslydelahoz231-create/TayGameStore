@@ -117,6 +117,9 @@ export async function registerSecurity(app: FastifyInstance, config: AppConfig):
         // Fuentes propias (/fonts): ningún tercero recibe la IP del visitante al cargar la página.
         fontSrc: ["'self'"],
         imgSrc: ["'self'", 'data:', 'blob:'],
+        // Video corto de la foto de perfil: el navegador lo lee en local (blob:) para tomar sus
+        // fotogramas; nunca se sube ni se reproduce video de otro origen.
+        mediaSrc: ["'self'", 'blob:'],
         connectSrc: ["'self'"],
         ...(config.secureCookies ? { upgradeInsecureRequests: [] } : {}),
       },
@@ -181,6 +184,12 @@ export const RATE_LIMITS = {
   receiptVerify: { max: 10, timeWindow: '10 minutes' },
   /** Nombre de usuario: se pide al abrir la tienda (y lo crea al azar la primera vez). */
   profile: { max: 30, timeWindow: '10 minutes' },
-  /** Cambiar el nombre de usuario. */
+  /** Cambiar el nombre de usuario, la visibilidad o quitar la foto. */
   profileWrite: { max: 10, timeWindow: '10 minutes' },
+  /** Subir una foto de perfil: cada una se procesa con `sharp` (CPU). */
+  avatarWrite: { max: 10, timeWindow: '10 minutes' },
+  /** Ver fotos de perfil (la cabecera, el perfil y las reseñas las piden). */
+  avatarRead: { max: 240, timeWindow: '1 minute' },
+  /** Perfiles públicos por nombre: frena que alguien recorra nombres de usuario. */
+  publicProfile: { max: 60, timeWindow: '10 minutes' },
 } as const;

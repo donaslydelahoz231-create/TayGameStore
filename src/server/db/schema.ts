@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  customType,
   index,
   integer,
   jsonb,
@@ -44,6 +45,8 @@ const id = () => uuid('id').primaryKey().defaultRandom();
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull().defaultNow();
 const cop = (name: string) => bigint(name, { mode: 'number' });
+/** Bytes (`bytea`): el controlador `pg` los entrega como Buffer. */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
 
 /**
  * Vocabulario del negocio (estados, servidores, métodos de pago, redes): vive en el dominio
@@ -256,6 +259,14 @@ export const CUSTOMER_PROFILE_KINDS = ['guest', 'account'] as const;
 export type CustomerProfileKind = (typeof CUSTOMER_PROFILE_KINDS)[number];
 
 /**
+ * Visibilidad del perfil de una cuenta (decisión del dueño, 2026-12-01: público al inicio). Público:
+ * su nombre de usuario, su foto y «miembro desde» se ven en /perfil/<nombre> y junto a sus reseñas.
+ * Privado: solo lo ven el propio cliente y el dueño de la tienda. Nunca el correo ni el nombre real.
+ */
+export const PROFILE_VISIBILITIES = ['public', 'private'] as const;
+export type ProfileVisibility = (typeof PROFILE_VISIBILITIES)[number];
+
+/**
  * Nombre de usuario (alias) de cada cliente en la tienda, invitado o con cuenta. Nace al azar y
  * el cliente lo puede cambiar. Es un alias público: nunca el nombre real ni el correo. Se registra
  * en la pestaña «Usuarios» de la hoja de Google (`sheet_version` > `sheet_synced_version` = la
@@ -276,6 +287,7 @@ export const customerProfiles = pgTable(
     handleKey: text('handle_key').notNull(),
     renames: integer('renames').notNull().default(0),
     renamedAt: timestamp('renamed_at', { withTimezone: true }),
+    visibility: text('visibility').$type<ProfileVisibility>().notNull().default('public'),
     /** Hash de la IP que creó el perfil invitado (tope de perfiles por IP; nunca la IP). */
     createdIpHash: text('created_ip_hash'),
     sheetVersion: integer('sheet_version').notNull().default(1),
@@ -306,6 +318,7 @@ export const customerProfiles = pgTable(
       .on(t.sheetNextAttemptAt)
       .where(sql`${t.sheetSyncedVersion} < ${t.sheetVersion}`),
     check('customer_profiles_kind_check', inList('kind', CUSTOMER_PROFILE_KINDS)),
+    check('customer_profiles_visibility_check', inList('visibility', PROFILE_VISIBILITIES)),
     check(
       'customer_profiles_owner_check',
       sql`(${t.kind} = 'account' and ${t.userId} is not null and ${t.guestHash} is null) or (${t.kind} = 'guest' and ${t.guestHash} is not null and ${t.userId} is null)`,
@@ -319,6 +332,36 @@ export const customerProfiles = pgTable(
       'customer_profiles_counters_check',
       sql`${t.renames} >= 0 and ${t.sheetAttempts} >= 0 and ${t.sheetSyncedVersion} >= 0 and ${t.sheetSyncedVersion} <= ${t.sheetVersion}`,
     ),
+  ],
+);
+
+/** Tope de la foto ya procesada (WebP de 256 px): el servicio la reduce antes de guardarla. */
+export const PROFILE_AVATAR_MAX_BYTES = 900 * 1024;
+
+/**
+ * Foto del perfil de una cuenta (pedido del dueño, 2026-12-01): imagen, GIF, foto animada o video
+ * corto convertido en imagen animada. Siempre un WebP de 256 px vuelto a codificar por el
+ * servidor (sin metadatos). Solo la ve su dueño. Se borra con el perfil.
+ */
+export const profileAvatars = pgTable(
+  'profile_avatars',
+  {
+    profileId: uuid('profile_id')
+      .primaryKey()
+      .references(() => customerProfiles.id, { onDelete: 'cascade' }),
+    data: bytea('data').notNull(),
+    sha256: text('sha256').notNull(),
+    animated: boolean('animated').notNull().default(false),
+    byteSize: integer('byte_size').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check(
+      'profile_avatars_size_check',
+      sql`${t.byteSize} > 0 and ${t.byteSize} <= ${sql.raw(String(PROFILE_AVATAR_MAX_BYTES))} and octet_length(${t.data}) = ${t.byteSize}`,
+    ),
+    check('profile_avatars_sha_check', sql`${t.sha256} ~ '^[0-9a-f]{64}$'`),
   ],
 );
 

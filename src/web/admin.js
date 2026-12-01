@@ -431,6 +431,7 @@ document.querySelectorAll('.adm-tabs button').forEach((button) =>
       products: loadProducts,
       inventory: loadInventory,
       reviews: loadReviews,
+      profiles: () => loadProfiles(1),
       blocklist: loadBlocks,
       audit: loadAudit,
       integrity: loadIntegrity,
@@ -1104,6 +1105,55 @@ async function loadReviews() {
 }
 
 $('rStatus').onchange = loadReviews;
+
+// ── Perfiles ──
+// Perfiles con cuenta (públicos y privados) y sus fotos; el dueño puede quitar una foto.
+
+const PROFILE_PAGE_SIZE = 24;
+let profilePage = 1;
+
+async function loadProfiles(page = profilePage) {
+  await run(async () => {
+    const j = await call('/api/admin/profiles?page=' + page);
+    profilePage = j.page;
+    const pages = Math.max(1, Math.ceil(j.total / PROFILE_PAGE_SIZE));
+    $('pfSummary').textContent =
+      `${j.total} perfiles con cuenta · ${j.withPhoto} con foto. Primero los que cambiaron de foto.`;
+    $('pfPage').textContent = `Página ${profilePage} de ${pages}`;
+    $('pfPrev').disabled = profilePage <= 1;
+    $('pfNext').disabled = profilePage >= pages;
+    const box = $('admProfiles');
+    box.replaceChildren();
+    if (!j.profiles.length) {
+      box.textContent = 'Todavía no hay perfiles con cuenta.';
+      return;
+    }
+    for (const p of j.profiles) {
+      const card = document.createElement('article');
+      card.className = 'adm-profile';
+      const photo = p.avatar
+        ? `<img src="/api/admin/profiles/${encodeURIComponent(p.id)}/avatar?v=${encodeURIComponent(p.avatar.version)}" alt="Foto de ${esc(p.handle)}" width="96" height="96" loading="lazy">`
+        : '<span class="adm-profile-empty" aria-hidden="true">Sin foto</span>';
+      const visibility = p.visibility === 'public' ? 'Público' : 'Privado';
+      card.innerHTML = `${photo}<div><b>${esc(p.handle)}</b><small>${esc(p.code)} · ${visibility}${p.avatar?.animated ? ' · animada' : ''}</small><small>Desde ${fmtDate(p.memberSince)}</small></div>${p.avatar ? '<button class="adm-btn ghost" type="button">Quitar foto</button>' : ''}`;
+      const remove = card.querySelector('button');
+      if (remove)
+        remove.onclick = () => {
+          if (!confirm(`¿Quitar la foto de ${p.handle}? El cliente podrá subir otra.`)) return;
+          run(async () => {
+            await call('/api/admin/profiles/' + encodeURIComponent(p.id) + '/avatar', {
+              method: 'DELETE',
+            });
+            await loadProfiles(profilePage);
+          }, 'Foto quitada.');
+        };
+      box.appendChild(card);
+    }
+  });
+}
+
+$('pfPrev').onclick = () => loadProfiles(Math.max(1, profilePage - 1));
+$('pfNext').onclick = () => loadProfiles(profilePage + 1);
 
 // ── Bloqueos ──
 

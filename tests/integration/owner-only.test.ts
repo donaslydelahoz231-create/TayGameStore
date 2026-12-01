@@ -25,6 +25,9 @@ afterAll(async () => {
 /** Rutas de administración aprobadas. Añadir una exige revisarla y actualizar esta lista. */
 const APPROVED_ADMIN_ROUTES = [
   'DELETE /api/admin/blocklist/:id',
+  // Perfiles de clientes (pedido del dueño, 2026-12-01): ver todos (también los privados) y
+  // quitar una foto ofensiva. Sin correos ni nombres reales.
+  'DELETE /api/admin/profiles/:id/avatar',
   'GET /api/admin/alerts',
   'GET /api/admin/audit',
   'GET /api/admin/blocklist',
@@ -40,6 +43,8 @@ const APPROVED_ADMIN_ROUTES = [
   'GET /api/admin/orders',
   'GET /api/admin/orders/:id',
   'GET /api/admin/products',
+  'GET /api/admin/profiles',
+  'GET /api/admin/profiles/:id/avatar',
   // Reseñas de clientes: listar y publicar u ocultar (no edita el texto ni toca dinero).
   'GET /api/admin/reviews',
   'POST /api/admin/blocklist',

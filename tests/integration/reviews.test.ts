@@ -51,12 +51,16 @@ interface Bought {
 }
 
 /** Pedido pagado por un invitado (el cliente confirma su ID, como en producción). */
-async function paidOrder(customerName = 'Laura Martínez Gómez'): Promise<Bought> {
+async function paidOrder(
+  customerName = 'Laura Martínez Gómez',
+  account: Record<string, string> = {},
+): Promise<Bought> {
   const playerUid = String((uid += 1));
   const created = await inject({
     method: 'POST',
     url: '/api/checkout',
     headers: CSRF,
+    cookies: account,
     payload: {
       checkoutKey: randomUUID(),
       game: 'freefire',
@@ -71,7 +75,7 @@ async function paidOrder(customerName = 'Laura Martínez Gómez'): Promise<Bough
   });
   expect(created.statusCode, created.body).toBe(201);
   const order = created.json<{ order: { reference: string; totalCop: number } }>().order;
-  const cookies = guestCookie(created);
+  const cookies = { ...account, ...guestCookie(created) };
   const pay = await inject({
     method: 'POST',
     url: `/api/orders/${order.reference}/pay`,
@@ -139,6 +143,7 @@ const publicList = async () =>
     summary: { count: number; average: number | null };
     reviews: {
       author: string;
+      profile: { handle: string; avatar: string | null } | null;
       rating: number;
       comment: string | null;
       purchase: string;
@@ -209,6 +214,7 @@ describe('reseñas de compras verificadas', () => {
     expect(Number.isNaN(Date.parse(createdAt))).toBe(false);
     expect(published).toEqual({
       author: 'Laura M.',
+      profile: null,
       rating: 5,
       comment: 'Llegó en minutos, excelente.',
       purchase: '100 + 10 Diamantes ×2',
@@ -277,6 +283,41 @@ describe('reseñas de compras verificadas', () => {
     }
     const [row] = await h.database.db.select().from(reviews).where(eq(reviews.orderId, order.id));
     expect(row).toMatchObject({ rating: 2, comment: 'Tardó' });
+  });
+
+  it('con perfil público, la reseña muestra su nombre de usuario (privado: nombre e inicial)', async () => {
+    const account = (await sessionFor(h, { email: 'autor-publico@example.com', sub: 'autor-pub' }))
+      .cookie;
+    const profile = await inject({
+      method: 'POST',
+      url: '/api/profile',
+      headers: CSRF,
+      cookies: account,
+    });
+    const handle = profile.json<{ profile: { handle: string } }>().profile.handle;
+    const order = await paidOrder('Camila Rojas Díaz', account);
+    await deliver(order);
+    expect((await review(order, { rating: 4, comment: 'Muy rápido.' })).statusCode).toBe(201);
+    const [row] = await h.database.db.select().from(reviews).where(eq(reviews.orderId, order.id));
+    expect((await moderate(row!.id, 'publish')).statusCode).toBe(200);
+
+    // Público al inicio (decisión del dueño): nombre de usuario y perfil, nunca el nombre real.
+    let mine = (await publicList()).reviews.find((r) => r.comment === 'Muy rápido.');
+    expect(mine).toMatchObject({ author: handle, profile: { handle, avatar: null } });
+    expect(JSON.stringify(mine)).not.toContain('Camila');
+
+    // Privado: vuelve a «Camila R.» y sin enlace a su perfil.
+    const hidden = await inject({
+      method: 'PATCH',
+      url: '/api/profile/visibility',
+      headers: CSRF,
+      cookies: account,
+      payload: { visibility: 'private' },
+    });
+    expect(hidden.statusCode, hidden.body).toBe(200);
+    mine = (await publicList()).reviews.find((r) => r.comment === 'Muy rápido.');
+    expect(mine).toMatchObject({ author: 'Camila R.', profile: null });
+    expect((await moderate(row!.id, 'hide')).statusCode).toBe(200);
   });
 
   it('el panel lista las reseñas solo para el administrador', async () => {
