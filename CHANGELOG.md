@@ -5,6 +5,23 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### La tienda abre con la presentación y «Cuentas vinculadas» renovadas (2026-12-01)
+
+- **Pedido del dueño** (con capturas del menú de cuenta y del logo): «mejora el apartado de cuentas
+  vinculadas», «cuando presiono el bloque del icono me lleve a los catálogos y los precios, no
+  dentro de la tienda» y «cuando entro a mi tienda me va directamente sin visualizar los catálogos,
+  precios y la opción de acceder o crear cuenta».
+- **Presentación primero**: con la sesión abierta o con un pedido anterior guardado, la tienda ya no
+  se salta la presentación (vitrina con precios que se mueve con el cursor). «Entrar» con la sesión
+  abierta pasa directo a la tienda; sin sesión, ofrece acceder, crear cuenta o seguir como
+  invitado. Solo se entra directo al volver de iniciar sesión, al volver de Mercado Pago, con un
+  enlace de seguimiento o con un enlace del correo.
+- **Logo de la cabecera**: lleva a la presentación (antes subía al inicio de la tienda). Cierra el
+  menú, el carrito y la búsqueda, repite la entrada animada y deja el foco en «Entrar».
+- **Cuentas vinculadas**: un recuadro con una fila por red (logo, nombre y «Vinculada» con una
+  marca verde, o el botón «Vincular»), el contador «1 de 2» (con dos o más redes) y una ayuda
+  breve. Solo aparecen las redes configuradas en el servidor. Modo claro y oscuro.
+
 ### Acceso: Google y Facebook como iconos, y pestañas «Entrar» / «Crear cuenta» (2026-12-01)
 
 - **Pedido del dueño** (con imagen de referencia): «que el login sea tipo así pero no 100 %

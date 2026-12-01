@@ -25,7 +25,7 @@ import {
   resetCheckoutKey,
   resumeFromBackForwardCache,
 } from './features/checkout.js';
-import { revealStore, showEntryLanding } from './features/entry.js';
+import { backToLanding, revealStore, showEntryLanding } from './features/entry.js';
 import { playEnterTransition } from './features/intro.js';
 import { renderFavorites } from './features/favorites.js';
 import { renderPromo, weekendPromo } from './features/promo.js';
@@ -123,9 +123,13 @@ function bindEntryAndAccount() {
     if (button.dataset.opening) return;
     button.dataset.opening = '1';
     // Transición «Abriendo TayGameStore…» (el diamante nace del botón) y luego la ventana de
-    // acceso, que no cambia.
+    // acceso, que no cambia. Con la sesión ya abierta no se vuelve a pedir: se entra a la tienda.
     playEnterTransition(() => {
       delete button.dataset.opening;
+      if (state.session) {
+        revealStore();
+        return;
+      }
       modal('loginModal', true);
       // Si el acceso no llega a verse (un bloqueador de contenido lo oculta, falla su hoja de
       // estilos…), no se esconde la entrada dejando la pantalla vacía y sin salida: se abre la
@@ -139,6 +143,15 @@ function bindEntryAndAccount() {
       $('bootScreen')?.classList.add('out');
     }, button);
   };
+  // El logo de la cabecera lleva a la presentación (catálogos y precios), no al inicio de la tienda.
+  $('brandHome')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    closeMenus();
+    closeDrawer();
+    closeSearch();
+    closeAllModals();
+    backToLanding();
+  });
   $('menuInvoice').onclick = () => {
     closeMenus();
     scrollToSection('factura');

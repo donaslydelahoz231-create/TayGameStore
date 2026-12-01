@@ -359,8 +359,54 @@ test.describe('entrada y acceso', () => {
     // La cabecera muestra el nombre de usuario de la tienda, no el nombre real de la cuenta.
     await expect(page.locator('#accountName')).toHaveText(HANDLE);
     await page.locator('#accountBtn').click();
-    await expect(page.locator('#menuLinksList')).toContainText('Facebook ✓');
+    // «Cuentas vinculadas»: una fila por red con su logo y su estado; solo las configuradas.
+    const facebook = page.locator('#menuLinksList [data-provider="facebook"]');
+    await expect(facebook).toHaveClass(/is-linked/);
+    await expect(facebook).toContainText('Vinculada');
+    await expect(facebook.locator('img')).toHaveAttribute('src', '/brand/acceso-facebook.svg');
+    await expect(page.locator('#menuLinksCount')).toHaveText(/^1 de [12]$/);
+    await expect(page.locator('#menuLinksHint')).toHaveText(
+      /^(Entras a tu cuenta con Facebook|Vincula otra para seguir entrando aunque pierdas el acceso a una)\.$/,
+    );
     await expect(page.locator('#menuLinksList')).not.toContainText('Discord');
+    // Una red sin vincular es un enlace para vincularla (exige la sesión abierta).
+    const pending = page.locator('#menuLinksList a.link-row');
+    for (const link of await pending.all()) {
+      await expect(link).toHaveAttribute('href', /^\/auth\/[a-z]+\?vincular=1$/);
+      await expect(link).toContainText('Vincular');
+    }
+
+    // Con la sesión abierta, volver a la tienda muestra primero la presentación (catálogos y
+    // precios); «Entrar» abre la tienda sin pedir otra vez el acceso.
+    await page.reload();
+    await expect(page.locator('body')).toHaveClass(/entry-locked/);
+    await expect(page.locator('#enterStoreBtn')).toBeVisible();
+    await expect(page.locator('#accountName')).toHaveText(HANDLE); // sesión ya cargada
+    await page.locator('#enterStoreBtn').click();
+    await expect(page.locator('body')).not.toHaveClass(/entry-locked/);
+    await expect(page.locator('#loginModal')).toBeHidden();
+    await expect(page.locator('#accountName')).toHaveText(HANDLE);
+  });
+
+  test('el logo de la cabecera vuelve a la presentación, no al inicio de la tienda', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await enterAsGuest(page);
+    await page.locator('#accountBtn').click();
+    await expect(page.locator('#accountMenu')).toBeVisible();
+    await page.locator('#brandHome').click();
+    // La bienvenida vuelve con su vitrina (catálogos y precios), el menú se cierra y el foco
+    // queda en «Entrar»; la dirección no cambia.
+    await expect(page.locator('body')).toHaveClass(/entry-locked/);
+    await expect(page.locator('#entryExperience')).not.toHaveClass(/\bout\b/);
+    await expect(page.locator('#entryShowcase')).toBeVisible();
+    await expect(page.locator('#accountMenu')).toBeHidden();
+    await expect(page.locator('#enterStoreBtn')).toBeFocused();
+    await expect(page).not.toHaveURL(/#inicio/);
+    // Sin sesión, «Entrar» vuelve a ofrecer acceder, crear cuenta o seguir como invitado.
+    await enterAsGuest(page);
+    await expect(page.locator('body')).not.toHaveClass(/entry-locked/);
   });
 
   test('al volver de Google sin sesión, el aviso se ve encima de la bienvenida', async ({
@@ -1212,6 +1258,9 @@ test.describe('compra completa (invitado)', () => {
     await enterAsGuest(page);
     const ref = await createOrder(page, '765432199');
     await page.reload();
+    // El último pedido se carga, pero la tienda abre con la presentación (no se la salta).
+    await expect(page.locator('body')).toHaveClass(/entry-locked/);
+    await enterAsGuest(page);
     await expect(page.locator('#invoiceRef')).toHaveText(ref);
     await expect(page.locator('#invoiceState')).toHaveText('Verificando jugador');
     const all = await page.evaluate(() => JSON.stringify({ ...localStorage }));
@@ -1954,6 +2003,12 @@ test.describe('panel de administración', () => {
     await expect(page.locator('#accountName')).not.toHaveText('Invitado');
     const asCustomer = await page.request.get('/api/admin/orders');
     expect(asCustomer.status()).toBe(404);
+    // Como cualquier visita, la tienda abre con la presentación; con la sesión abierta, «Entrar»
+    // pasa directo a la tienda.
+    await expect(page.locator('body')).toHaveClass(/entry-locked/);
+    await page.locator('#enterStoreBtn').click();
+    await expect(page.locator('body')).not.toHaveClass(/entry-locked/);
+    await expect(page.locator('#loginModal')).toBeHidden();
 
     // Solo el dueño ve el acceso a su panel en el menú de cuenta.
     await page.locator('#accountBtn').click();

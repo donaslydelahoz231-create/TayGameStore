@@ -49,39 +49,110 @@
   border-radius: 2px;
 }
 
-/* "Cuentas vinculadas" en el menú de cuenta. */
+/* "Cuentas vinculadas" en el menú de cuenta (rediseño 2026-12-01): una fila por red, con su logo
+   y su estado; las que faltan se vinculan tocando la fila. */
 .menu-links {
-  padding: 6px 10px 2px;
+  margin: 4px 2px 6px;
+  padding: 9px 9px 8px;
+  border: 1px solid rgba(139, 61, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(139, 61, 255, 0.05);
 }
-.menu-links small {
-  display: block;
-  margin-bottom: 6px;
+.menu-links-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.menu-links-head small {
   color: var(--muted);
   font-size: var(--fs-label);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.menu-links div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.menu-links-head span {
+  color: var(--muted);
+  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
 }
-.menu-link {
-  padding: 5px 9px;
-  border: 1px solid rgba(167, 123, 255, 0.45);
-  border-radius: 999px;
-  color: #e8ecff;
-  font-size: 0.74rem;
+.link-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.link-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 6px 8px 6px 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(5, 8, 21, 0.35);
+  color: var(--ink);
+  font-size: 0.82rem;
   text-decoration: none;
 }
-.menu-link:hover,
-.menu-link:focus-visible {
-  border-color: #c3a6ff;
+.link-logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: #fff;
+}
+.link-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+.link-state,
+.link-action {
+  flex: none;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+}
+.link-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #b9f5dc;
+}
+.link-state::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--green)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.4 2.4L12 5.2' fill='none' stroke='%23050815' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 12px no-repeat;
+}
+.link-row.is-linked {
+  border-color: rgba(57, 224, 138, 0.35);
+}
+.link-action {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--grad);
+  color: #fff;
+}
+a.link-row:hover,
+a.link-row:focus-visible {
+  border-color: var(--violet2);
   outline: none;
 }
-.menu-link.linked {
-  border-color: rgba(63, 191, 143, 0.6);
-  color: #b9f5dc;
+a.link-row:focus-visible {
+  box-shadow: 0 0 0 2px rgba(177, 140, 255, 0.45);
+}
+.menu-links-hint {
+  margin: 7px 2px 0;
+  color: var(--muted);
+  font-size: var(--fs-2xs);
+  line-height: 1.35;
 }
 
 /* Cabecera de escritorio: el menú no se recorta (con un nombre de cuenta largo "Soporte"

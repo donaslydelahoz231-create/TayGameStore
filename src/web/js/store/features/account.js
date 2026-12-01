@@ -6,11 +6,15 @@ import { state } from '../state.js';
 import { closeMenus, modal, toast } from '../ui.js';
 import { revealStore } from './entry.js';
 
-// Cuenta del cliente: Google (OIDC) o invitado. El acceso con correo y contraseña no está
-// habilitado (no hay recuperación segura sin proveedor de correo): el formulario no envía nada.
+// Cuenta del cliente: Google o Facebook (OIDC/OAuth), correo y contraseña (password-auth.js) o
+// invitado.
 
 const OAUTH_PROVIDERS = ['google', 'facebook'];
 const PROVIDER_NAMES = { google: 'Google', facebook: 'Facebook' };
+const PROVIDER_LOGOS = {
+  google: '/brand/acceso-google.png',
+  facebook: '/brand/acceso-facebook.svg',
+};
 
 /** Motivos de error del login (códigos fijos del servidor; nunca se muestra texto de la URL). */
 const LOGIN_ERRORS = {
@@ -55,18 +59,48 @@ function renderLinkedAccounts() {
   const available = OAUTH_PROVIDERS.filter((p) => auth[p]);
   box.hidden = !state.session || !available.length;
   if (box.hidden) return;
-  list.replaceChildren(
-    ...available.map((provider) => {
-      const linked = state.session.linked?.includes(provider);
-      const el = document.createElement(linked ? 'span' : 'a');
-      el.className = 'menu-link' + (linked ? ' linked' : '');
-      el.textContent = linked
-        ? `${PROVIDER_NAMES[provider]} ✓`
-        : `Vincular ${PROVIDER_NAMES[provider]}`;
-      if (!linked) el.href = `/auth/${provider}?vincular=1`;
-      return el;
-    }),
-  );
+  const linked = available.filter((p) => state.session.linked?.includes(p));
+  list.replaceChildren(...available.map((p) => linkedRow(p, linked.includes(p))));
+  // Con una sola red, el contador «1 de 1» no dice nada: solo se muestra con dos o más.
+  setText('menuLinksCount', `${linked.length} de ${available.length}`);
+  const count = $('menuLinksCount');
+  if (count) count.hidden = available.length < 2;
+  setText('menuLinksHint', linkedHint(linked, available));
+}
+
+function linkedHint(linked, available) {
+  if (!linked.length) return 'Vincula una red para entrar con un solo toque.';
+  if (linked.length < available.length)
+    return 'Vincula otra para seguir entrando aunque pierdas el acceso a una.';
+  if (available.length > 1) return 'Puedes entrar con cualquiera de ellas.';
+  return `Entras a tu cuenta con ${PROVIDER_NAMES[linked[0]]}.`;
+}
+
+/** Una fila: logo, nombre y estado. Sin vincular, la fila entera es el enlace para vincularla. */
+function linkedRow(provider, linked) {
+  const item = document.createElement('li');
+  const row = document.createElement(linked ? 'div' : 'a');
+  row.className = 'link-row' + (linked ? ' is-linked' : '');
+  row.dataset.provider = provider;
+  if (!linked) row.href = `/auth/${provider}?vincular=1`;
+  const logo = document.createElement('span');
+  logo.className = 'link-logo';
+  const img = document.createElement('img');
+  img.src = PROVIDER_LOGOS[provider];
+  img.alt = '';
+  img.width = 18;
+  img.height = 18;
+  img.decoding = 'async';
+  logo.append(img);
+  const name = document.createElement('span');
+  name.className = 'link-name';
+  name.textContent = PROVIDER_NAMES[provider];
+  const status = document.createElement('span');
+  status.className = linked ? 'link-state' : 'link-action';
+  status.textContent = linked ? 'Vinculada' : 'Vincular';
+  row.append(logo, name, status);
+  item.append(row);
+  return item;
 }
 
 export function renderAccount() {
@@ -149,6 +183,9 @@ export function updateOAuthUI() {
 
 export async function bootstrapSession() {
   const q = new URLSearchParams(location.search);
+  // Solo al volver de Google o Facebook se entra directo a la tienda. En cualquier otra visita,
+  // con sesión o sin ella, la tienda abre con la presentación (pedido del dueño, 2026-12-01).
+  const justSignedIn = ['ok', 'vinculado'].includes(q.get('acceso') ?? '');
   if (q.has('acceso')) {
     if (q.get('acceso') === 'ok') toast('Acceso completado.', 'good');
     else if (q.get('acceso') === 'vinculado') toast('Cuenta vinculada.', 'good');
@@ -171,7 +208,7 @@ export async function bootstrapSession() {
       : null;
     renderAccount();
     if (state.session) {
-      revealStore();
+      if (justSignedIn) revealStore();
       await loadProfile();
     }
   } catch {

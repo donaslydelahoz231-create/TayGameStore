@@ -72,3 +72,30 @@ export function showEntryLanding() {
   document.body.classList.add('entry-locked');
   document.body.classList.add('lock');
 }
+
+/**
+ * Del logo de la cabecera a la presentación (pedido del dueño, 2026-12-01): la bienvenida vuelve
+ * a entrar con su animación, la tienda queda arriba para la próxima entrada y el foco en «Entrar».
+ */
+export function backToLanding() {
+  showEntryLanding();
+  const entry = $('entryExperience');
+  if (!entry) return;
+  entry.scrollTop = 0;
+  entry.classList.remove('entry-ready');
+  entry.getBoundingClientRect(); // fuerza el estilo sin «entry-ready»: así la entrada se repite
+  entry.classList.add('entry-ready');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  focusWhenVisible($('enterStoreBtn'));
+}
+
+/**
+ * La bienvenida reaparece con una transición de `visibility`: en su primer cuadro sigue oculta y
+ * no admite el foco. Se reintenta cuadro a cuadro (como mucho ~1 s).
+ */
+function focusWhenVisible(el, frames = 60) {
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  if (document.activeElement !== el && frames > 0)
+    requestAnimationFrame(() => focusWhenVisible(el, frames - 1));
+}

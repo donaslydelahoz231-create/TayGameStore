@@ -83,7 +83,9 @@ async function resumeOrder() {
         toast('Ese enlace de seguimiento no es válido o no corresponde a un pedido.', 'bad');
       return;
     }
-    revealStore();
+    // Al volver de Mercado Pago o con un enlace de seguimiento se va directo al pedido; el último
+    // pedido de este navegador se carga sin saltarse la presentación.
+    if (returned || linked) revealStore();
     if (!isFinalOrderStatus(order.status)) startPolling();
     if (linked && !returned) scrollToSection('seguimiento');
     if (returned) {
