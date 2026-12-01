@@ -4018,3 +4018,30 @@ no de las pruebas. Ninguna aserción se quitó ni se relajó.
   WebKit, gitleaks), CodeQL, chequeo de producción y Pages.
 - **NO VERIFICADO**: la primera entrada real del dueño al panel en su celular (exige su contraseña
   y su código; probado en integración y e2e).
+
+## 2026-12-01 · Entrar con correo o usuario y contraseña, y «¿Olvidaste tu contraseña?»: publicado
+
+- **Pedido del dueño** (2026-12-01): «aparte de Gmail y Facebook, que abajo esté para ingresar
+  usuario o correo y contraseña y también la opción de olvidé mi contraseña» y «no quiero que esté
+  vulnerable para fines maliciosos». Sin elegir entre las opciones, se tomaron las más seguras:
+  correos desde el Gmail de la tienda y verificación del correo obligatoria. Demo previa con
+  capturas del acceso, «Crear cuenta» y «¿Olvidaste tu contraseña?».
+- **Cambio** (`d9d504c`, 28 archivos): cuentas de cliente con contraseña (scrypt con sal), sin
+  enumeración, bloqueo tras 5 fallos, enlaces de un solo uso que vencen (solo su hash; en el
+  fragmento `#`), restablecer cierra las sesiones y avisa, máximo 3 correos por hora, nunca abren el
+  panel ni unen cuentas por correo. Migración 0028 (`account_tokens` e índice único). Solo se ofrece
+  con el correo configurado. Política de privacidad y `docs/cuentas-con-contrasena.md`. Además
+  `npm audit fix` (solo `package-lock.json`): `glob` 14.0.7 y `cross-spawn` 7.1.2.
+- **Antes de publicar**: los 28 blobs eran los aprobados; formato, ESLint y TypeScript sin errores;
+  unitarias 447/447; integración 358/358 (12 nuevas; dos mutaciones de seguridad detectadas);
+  build; `npm audit` 0; escáner 0; e2e Chromium 185/185.
+- **Publicación** (el dueño, 2026-12-01: «Sí, publícalo (Recomendado)»): push sin forzar
+  `e1f1524..d9d504c`. Render `dep-dc7c84ajnfac739p3hsg` `live` a las 12:57 UTC; 0 avisos y 0
+  errores. Neon: `account_tokens` creada y vacía, índice único presente, 0 clientes con contraseña,
+  la app inserta y no borra. `golive:check` «LISTO para vender»; burbujas correctas; `/api/config`
+  anuncia `password: false` (sin correo configurado) y la ruta de entrar responde 503; la
+  privacidad publicada ya describe las cuentas con contraseña. CI completa en verde (calidad,
+  integración, e2e en Chromium, Firefox y WebKit, gitleaks), CodeQL, chequeo de producción y Pages.
+- **Pendiente del dueño**: configurar el correo de la tienda (`SMTP_*` en Render) para que aparezca
+  el acceso con contraseña.
+- **NO VERIFICADO**: el envío real de los correos (sin SMTP todavía).
