@@ -4139,3 +4139,50 @@ no de las pruebas. Ninguna aserción se quitó ni se relajó.
   las contraseñas usan scrypt con sal (`hashPassword`). Para valores aleatorios de alta entropía,
   SHA-256 es lo indicado (OWASP). Se propuso cerrarla como falso positivo o cambiar a HMAC; el
   dueño no eligió todavía: queda abierta.
+
+## 2026-12-01 · «Mi perfil» como página propia de la tienda: publicado
+
+- **Pedido del dueño** (2026-12-01): «al presionar el ícono del perfil me lleva a otra pestaña, pero
+  no quiero que cubra excesivamente en los dispositivos móviles; como el perfil de usuarios de otras
+  tiendas, pero no igual ni idéntico». Entre tres bocetos eligió «Página aparte de perfil». Demo
+  previa con capturas (celular oscuro y claro, computador).
+- **Cambio** (`84b4110`, 10 archivos, sin cambios en el servidor ni en la base): con sesión, el ícono
+  de la cuenta abre la página «Mi perfil» dentro de la tienda (`#mi-perfil`) en lugar de una ventana
+  encima; «Volver a la tienda», Escape y Atrás la cierran y la tienda vuelve donde estaba; columna
+  compacta con tarjeta, cifras, privacidad, cuenta, cuentas vinculadas y accesos. Incluye el arreglo
+  de la prueba del video que falló en WebKit en la CI de `b8c9038`.
+- **Antes de publicar**: blobs aprobados; formato, ESLint y TypeScript sin errores; unitarias
+  455/455; build; `npm audit` 0; escáner 0; e2e Chromium 192/192 y 10/10 repeticiones de la prueba
+  de la página (se corrigió antes una carrera: el foco al título se reintenta mientras la tienda
+  termina de aparecer).
+- **Publicación** (el dueño: «Sí, publícalo (Recomendado)»): push sin forzar `58ff840..84b4110`.
+  Render `dep-dc7j8e4ipgvc738as440` `live` a las 20:56 UTC; la página publicada sirve la nueva
+  página y ya no la ventana anterior; salud y base de datos correctas; `golive:check` «LISTO para
+  vender»; burbujas correctas.
+- **Vigilancia**: a las 20:31 UTC (antes de esta publicación) hubo un corte único de conexión con
+  Neon (chequeo de salud y recarga del escudo); sin reinicio del servicio y sin repetirse.
+  Probablemente el despertar de la base tras su reposo.
+- **CI de `84b4110`** (ejecución 46743115083): el trabajo e2e de WebKit se quedó dos veces
+  detenido en «Instalar el navegador de Playwright» (descarga, no las pruebas). Se canceló y se
+  volvió a ejecutar (gestión delegada); el intento 2 terminó en verde: lint, tipos, unitarias y
+  build; integración con PostgreSQL; e2e Chromium, Firefox y WebKit; gitleaks. CodeQL, chequeo de
+  producción y Pages también en verde. Propuesta pendiente de autorización (cambio de código):
+  poner un tiempo máximo por intento en `scripts/ci/instalar-navegador.sh`, para que una descarga
+  colgada se reintente en vez de bloquear el trabajo.
+- **Vigilancia 02-12 (00:45 UTC)**: Render `84b4110` `live`, sin despliegues fallidos ni reinicios y
+  sin errores en los registros desde la publicación; `/`, `/api/health` y `/api/ready` 200; alertas
+  de Dependabot y de secretos 0; CodeQL solo la #6 (falso positivo, decisión del dueño pendiente).
+- **Vigilancia 02-12 (03:42 UTC)**: a las 02:54:31 los 8 trabajos de fondo y a las 03:24:31 tres
+  de ellos (`retryEvents`, `topups`, `sendNotifications`) fallaron con «Connection terminated due to
+  connection timeout». Coinciden con arranques lentos de la base en Neon tras su reposo:
+  `start_compute` de 4003 ms (02:54:26) y 2726 ms (03:24:26), frente a ~400 ms los demás; el límite
+  de conexión de la app es de 5 s (`src/server/db/client.ts`). Igual que el corte de las 20:31
+  (arranque de 4821 ms). Neon sin incidentes. Sin reinicio ni caída de la tienda: `/api/ready` 200
+  con la base «ok»; los trabajos se repiten cada 30 min, así que solo se retrasan. Propuesta
+  pendiente de autorización (código): subir el límite de conexión y reintentar una vez el trabajo
+  si la base estaba despertando.
+- **Vigilancia 02-12 (06:42 UTC)**: se repitió a las 05:24:31 (los 7 trabajos que corrían) con un
+  `start_compute` de 10 910 ms; a las 05:54 la base tardó 2545 ms y no falló nada. Cuatro veces en
+  nueve horas (20:31, 02:54, 03:24, 05:24). Riesgo: un cliente que llegue justo cuando la base
+  despierta lento puede recibir un error a los 5 s. Tienda, CI y alertas sin cambios.
+- **NO VERIFICADO**: una subida real de foto en producción (la hará el dueño).
